@@ -1,0 +1,21 @@
+{
+  "name": "vectordaily-content",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Banco de contenido, currículo y validador Zod para VectorDaily",
+  "scripts": {
+    "validate": "tsx scripts/validate_content.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.0.0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-25T12:00:00Z",
+  "curriculumPath": "curriculum.json",
+  "levels": [
+    {
+      "level": 0,
+      "problemsPath": "problems/level_00.json",
+      "examPath": "exams/exam_00.json",
+      "notesPath": "notes/level_00.md"
+    },
+    {
+      "level": 1,
+      "problemsPath": "problems/level_01.json",
+      "examPath": "exams/exam_01.json",
+      "notesPath": "notes/level_01.md"
+    },
+    { "level": 2 },
+    { "level": 3 },
+    { "level": 4 },
+    { "level": 5 },
+    { "level": 6 },
+    { "level": 7 }
+  ]
+}

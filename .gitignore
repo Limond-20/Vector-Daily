@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Expo / Metro / Builds
+.expo/
+dist/
+dist-verify/
+web-build/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Local environment / editor assistants
+.env*.local
+.claude/
+

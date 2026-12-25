@@ -1,0 +1,245 @@
+{
+  "version": "1.0.0",
+  "levels": [
+    {
+      "level": 0,
+      "id": "level_0",
+      "title": "Cimientos Algebraicos",
+      "description": "Signos, fracciones, exponentes, raíces y despejes fundamentales para leer y manipular expresiones matemáticas sin errores.",
+      "aiRelevance": "Manipulación de fórmulas de pérdida, tasas de aprendizaje y gradientes escalares.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "signos_jerarquia",
+          "title": "Signos y jerarquía",
+          "description": "Orden de operaciones, paréntesis anidados y leyes de signos en expresiones numéricas y algebraicas."
+        },
+        {
+          "id": "fracciones_algebraicas",
+          "title": "Fracciones algebraicas",
+          "description": "Suma, resta, multiplicación, división y simplificación de fracciones y razones."
+        },
+        {
+          "id": "exponentes_raices",
+          "title": "Exponentes y raíces",
+          "description": "Leyes de potencias, exponentes negativos/fraccionarios y simplificación de radicales."
+        },
+        {
+          "id": "factorizacion_despejes",
+          "title": "Factorización y despejes",
+          "description": "Factor común, productos notables y aislamiento de variables en ecuaciones."
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "id": "level_1",
+      "title": "Ecuaciones, Funciones y Sumatorias",
+      "description": "Sistemas lineales pequeños, composición de funciones, notación sigma y logaritmos/exponenciales.",
+      "aiRelevance": "Redes multicapa como composición de funciones, softmax y cross-entropy loss.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "sistemas_lineales_2x2",
+          "title": "Sistemas lineales 2×2",
+          "description": "Resolución por sustitución, igualación y eliminación e interpretación geométrica de rectas."
+        },
+        {
+          "id": "funciones_composicion",
+          "title": "Funciones y composición",
+          "description": "Dominio, evaluación y composición f(g(x)) junto con funciones de activación básicas."
+        },
+        {
+          "id": "sumatorias_productorias",
+          "title": "Sumatorias y productorias",
+          "description": "Lectura, expansión y propiedades lineales de la notación Σ y Π."
+        },
+        {
+          "id": "logaritmos_exponenciales",
+          "title": "Logaritmos y exponenciales",
+          "description": "Propiedades del logaritmo natural, exponencial e^x y conversión de productos en sumas."
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "id": "level_2",
+      "title": "Vectores y Geometría del Espacio",
+      "description": "Operaciones con vectores, producto punto, normas y proyecciones en R^n.",
+      "aiRelevance": "Embeddings, regularización L1/L2 y búsqueda semántica por similitud coseno.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "operaciones_vectoriales",
+          "title": "Operaciones vectoriales",
+          "description": "Suma, resta, multiplicación por escalar y combinaciones lineales en el espacio."
+        },
+        {
+          "id": "producto_punto_angulo",
+          "title": "Producto punto y ángulo",
+          "description": "Cálculo algebraico y geométrico del producto interno y ortogonalidad."
+        },
+        {
+          "id": "normas_distancias",
+          "title": "Normas y distancias",
+          "description": "Normas L1, L2 y L∞, distancia euclidiana y normalización de vectores."
+        },
+        {
+          "id": "proyecciones_similitud_coseno",
+          "title": "Proyecciones y coseno",
+          "description": "Proyección ortogonal de un vector sobre otro y similitud coseno entre embeddings."
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "id": "level_3",
+      "title": "Matrices y Transformaciones Lineales",
+      "description": "Álgebra matricial, compatibilidad de dimensiones, simetría y transformaciones en el plano 2D.",
+      "aiRelevance": "Capas densas Wx + b y verificación de shapes en redes neuronales.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "operaciones_matriciales",
+          "title": "Operaciones matriciales",
+          "description": "Suma, escalado, matriz identidad y producto matriz-vector."
+        },
+        {
+          "id": "multiplicacion_shapes",
+          "title": "Multiplicación y shapes",
+          "description": "Regla de dimensiones (m×k)(k×n), no conmutatividad y producto de bloques."
+        },
+        {
+          "id": "transpuesta_simetria",
+          "title": "Transpuesta y simetría",
+          "description": "Propiedad (AB)^T = B^T A^T, matrices simétricas y traza."
+        },
+        {
+          "id": "transformaciones_lineales_2d",
+          "title": "Transformaciones 2D",
+          "description": "Interpretación visual de rotaciones, escalados y cizallamientos con matrices 2×2."
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "id": "level_4",
+      "title": "Sistemas Matriciales, Rango e Inversa",
+      "description": "Eliminación gaussiana, independencia lineal, determinantes y subespacios fundamentales.",
+      "aiRelevance": "Colinealidad de features, identificabilidad de modelos y sistemas sub/sobredeterminados.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "eliminacion_gaussiana",
+          "title": "Eliminación gaussiana",
+          "description": "Operaciones elementales de fila, forma escalonada y pivotes."
+        },
+        {
+          "id": "rango_independencia_lineal",
+          "title": "Rango e independencia",
+          "description": "Dependencia lineal, rango fila/columna y nulidad."
+        },
+        {
+          "id": "determinante_invertibilidad",
+          "title": "Determinante e inversa",
+          "description": "Cálculo e interpretación de volumen del determinante y condiciones de invertibilidad."
+        },
+        {
+          "id": "espacios_subespacios",
+          "title": "Espacios y subespacios",
+          "description": "Espacio columna, espacio nulo, base y dimensión."
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "id": "level_5",
+      "title": "Autovalores, Autovectores y Ortogonalidad",
+      "description": "Bases ortonormales, descomposición espectral y matrices definidas positivas.",
+      "aiRelevance": "Matrices de covarianza, estabilidad del entrenamiento y curvatura del Hessiano.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "bases_ortogonales_gram_schmidt",
+          "title": "Gram-Schmidt y Q",
+          "description": "Ortogonalización, matrices ortogonales y conservación de normas."
+        },
+        {
+          "id": "autovalores_autovectores",
+          "title": "Autovalores y autovectores",
+          "description": "Polinomio característico det(A - λI) = 0 y direcciones invariantes."
+        },
+        {
+          "id": "diagonalizacion",
+          "title": "Diagonalización",
+          "description": "Factorización A = PDP^{-1}, teorema espectral y potencias de matrices."
+        },
+        {
+          "id": "matrices_definidas_positivas",
+          "title": "Definidas positivas",
+          "description": "Formas cuadráticas x^T A x, convexidad y criterio de Sylvester."
+        }
+      ]
+    },
+    {
+      "level": 6,
+      "id": "level_6",
+      "title": "Descomposiciones Matriciales y PCA",
+      "description": "SVD, aproximación de bajo rango, mínimos cuadrados y análisis de componentes principales.",
+      "aiRelevance": "Compresión de pesos, adaptadores LoRA y reducción de dimensionalidad.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "svd_descomposicion",
+          "title": "Descomposición SVD",
+          "description": "Factorización A = UΣV^T, valores singulares e interpretación geométrica."
+        },
+        {
+          "id": "aproximacion_bajo_rango",
+          "title": "Aproximación bajo rango",
+          "description": "Teorema de Eckart-Young y truncamiento óptimo para compresión."
+        },
+        {
+          "id": "pseudoinversa_minimos_cuadrados",
+          "title": "Pseudoinversa y OLS",
+          "description": "Ecuaciones normales (X^T X)^{-1} X^T y y pseudoinversa de Moore-Penrose."
+        },
+        {
+          "id": "pca_varianza",
+          "title": "PCA y varianza",
+          "description": "Centrado de datos, covarianza, direcciones de máxima varianza y varianza explicada."
+        }
+      ]
+    },
+    {
+      "level": 7,
+      "id": "level_7",
+      "title": "Álgebra de Tensores y Deep Learning",
+      "description": "Tensores multidimensionales, broadcasting, gradientes matriciales y atención escalada.",
+      "aiRelevance": "Backpropagation matricial, lotes en GPU y Self-Attention en Transformers.",
+      "targetMasteryPoints": 100,
+      "subtopics": [
+        {
+          "id": "tensores_broadcasting",
+          "title": "Tensores y broadcasting",
+          "description": "Dimensiones N-D, ejes de reducción y reglas de broadcasting en NumPy/PyTorch."
+        },
+        {
+          "id": "capas_lineales_batches",
+          "title": "Capas lineales y batches",
+          "description": "Operación Y = XW^T + b por lotes y costos computacionales."
+        },
+        {
+          "id": "jacobianos_regla_cadena_matricial",
+          "title": "Jacobianos y backprop",
+          "description": "Regla de la cadena matricial y formas de gradientes en capas densas."
+        },
+        {
+          "id": "atencion_producto_punto_escalado",
+          "title": "Scaled Dot-Product Attention",
+          "description": "Matrices Q, K, V, escalado 1/√d_k y softmax por filas en Transformers."
+        }
+      ]
+    }
+  ]
+}

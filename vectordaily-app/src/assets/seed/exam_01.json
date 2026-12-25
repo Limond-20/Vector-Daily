@@ -1,0 +1,197 @@
+{
+  "level": 1,
+  "ascensionPool": [
+    {
+      "id": "l1_ex_asc_01",
+      "level": 1,
+      "subtopicId": "logaritmos_exponenciales",
+      "difficulty": "agile",
+      "type": "find_the_error",
+      "title": "Ascenso: Propiedad errónea de exponenciales",
+      "statementLatex": "\\text{Encuentra el error al simplificar } e^{a} \\cdot e^{b}:",
+      "aiContext": "Las propiedades de e^x sostienen el cálculo de softmax y verosimilitudes en modelos probabilísticos.",
+      "hintsLatex": [
+        "Al multiplicar potencias de la misma base e, los exponentes se suman."
+      ],
+      "solutionStepsLatex": [
+        "e^{a} \\cdot e^{b} = e^{a + b}, \\text{ no } e^{ab}."
+      ],
+      "estimatedMinutes": 3,
+      "payload": {
+        "kind": "find_the_error",
+        "linesLatex": [
+          "e^{a} \\cdot e^{b}",
+          "= e^{a \\cdot b}",
+          "\\text{Con } a=1, b=2 \\Rightarrow e^{2}"
+        ],
+        "errorLineIndex": 1,
+        "reasonOptions": [
+          "Los exponentes deben sumarse (e^{a+b}), no multiplicarse.",
+          "Las bases e deberían multiplicarse para dar (e^2)^{ab}.",
+          "El logaritmo debe aparecer antes de combinar las potencias."
+        ],
+        "correctReasonIndex": 0
+      }
+    },
+    {
+      "id": "l1_ex_asc_02",
+      "level": 1,
+      "subtopicId": "sumatorias_productorias",
+      "difficulty": "notebook",
+      "type": "notebook_self_eval",
+      "title": "Ascenso: Linealidad de sumatorias",
+      "statementLatex": "\\text{Calcula } \\sum_{k=1}^{4} (2k - 1)",
+      "aiContext": "Aplicar linealidad de Σ simplifica gradientes sobre mini-lotes (batches) de datos.",
+      "hintsLatex": [
+        "Separa en 2Σk - Σ1 o suma directamente 1 + 3 + 5 + 7."
+      ],
+      "solutionStepsLatex": [
+        "2\\sum_{k=1}^{4} k - \\sum_{k=1}^{4} 1 = 2(10) - 4 = 16"
+      ],
+      "estimatedMinutes": 6,
+      "payload": {
+        "kind": "notebook_self_eval",
+        "checkpointPromptLatex": "\\text{Valor numérico de la sumatoria:}",
+        "checkpointAnswer": "16",
+        "selfEvalRubric": [
+          "Separaste correctamente la constante y el factor 2.",
+          "Obtuviste exactamente 16."
+        ]
+      }
+    },
+    {
+      "id": "l1_ex_asc_03",
+      "level": 1,
+      "subtopicId": "sistemas_lineales_2x2",
+      "difficulty": "deep",
+      "type": "multi_step",
+      "title": "Ascenso: Recta que pasa por dos puntos",
+      "statementLatex": "\\text{Una neurona lineal } y = wx + b \\text{ pasa por } (1, 5) \\text{ y } (3, 11). \\text{ Halla } w \\text{ y } b.",
+      "aiContext": "Ajustar w y b a partir de dos observaciones es exactamente una regresión lineal exacta de 2 parámetros.",
+      "hintsLatex": [
+        "Resta (w + b = 5) de (3w + b = 11)."
+      ],
+      "solutionStepsLatex": [
+        "2w = 6 \\implies w = 3",
+        "3 + b = 5 \\implies b = 2"
+      ],
+      "estimatedMinutes": 10,
+      "payload": {
+        "kind": "multi_step",
+        "steps": [
+          {
+            "promptLatex": "\\text{Encuentra la pendiente (peso) } w:",
+            "inputKind": "numeric",
+            "expected": "3"
+          },
+          {
+            "promptLatex": "\\text{Encuentra el sesgo (bias) } b:",
+            "inputKind": "numeric",
+            "expected": "2"
+          }
+        ]
+      }
+    }
+  ],
+  "skipPool": [
+    {
+      "id": "l1_ex_skip_01",
+      "level": 1,
+      "subtopicId": "sistemas_lineales_2x2",
+      "difficulty": "notebook",
+      "type": "numeric_expression",
+      "title": "Salto: Suma de solución 2×2",
+      "statementLatex": "\\text{Para } \\begin{cases} 4x - y = 10 \\\\ x + 2y = 7 \\end{cases}, \\text{ calcula } x + y.",
+      "aiContext": "Comprueba tu soltura con sistemas lineales antes de pasar a vectores en R^n.",
+      "hintsLatex": [
+        "Multiplica la primera ecuación por 2 y súmala con la segunda."
+      ],
+      "solutionStepsLatex": [
+        "(8x - 2y) + (x + 2y) = 20 + 7 \\implies 9x = 27 \\implies x = 3",
+        "3 + 2y = 7 \\implies y = 2",
+        "x + y = 5"
+      ],
+      "estimatedMinutes": 6,
+      "payload": {
+        "kind": "numeric_expression",
+        "acceptedAnswers": ["5"],
+        "numericValue": 5,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "l1_ex_skip_02",
+      "level": 1,
+      "subtopicId": "funciones_composicion",
+      "difficulty": "notebook",
+      "type": "numeric_expression",
+      "title": "Salto: Composición triple",
+      "statementLatex": "\\text{Con } f(x)=x+1,\\ g(x)=2x,\\ h(x)=x^2, \\text{ evalúa } f(g(h(3))).",
+      "aiContext": "Las redes neuronales encadenan capas afines y no lineales usando exactamente este mecanismo.",
+      "hintsLatex": [
+        "Evalúa h(3), luego g y por último f."
+      ],
+      "solutionStepsLatex": [
+        "h(3) = 9,\\quad g(9) = 18,\\quad f(18) = 19"
+      ],
+      "estimatedMinutes": 5,
+      "payload": {
+        "kind": "numeric_expression",
+        "acceptedAnswers": ["19"],
+        "numericValue": 19,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "l1_ex_skip_03",
+      "level": 1,
+      "subtopicId": "sumatorias_productorias",
+      "difficulty": "notebook",
+      "type": "numeric_expression",
+      "title": "Salto: Sumatoria de cuadrados",
+      "statementLatex": "\\text{Calcula } \\sum_{i=1}^{5} i^2 - \\sum_{i=1}^{5} i.",
+      "aiContext": "La diferencia entre suma de cuadrados y suma lineal aparece al calcular varianzas y términos cuadráticos de pérdida.",
+      "hintsLatex": [
+        "Calcula 1+4+9+16+25 y réstale 1+2+3+4+5."
+      ],
+      "solutionStepsLatex": [
+        "\\sum_{i=1}^{5} i^2 = 55,\\quad \\sum_{i=1}^{5} i = 15",
+        "55 - 15 = 40"
+      ],
+      "estimatedMinutes": 6,
+      "payload": {
+        "kind": "numeric_expression",
+        "acceptedAnswers": ["40"],
+        "numericValue": 40,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "l1_ex_skip_04",
+      "level": 1,
+      "subtopicId": "logaritmos_exponenciales",
+      "difficulty": "deep",
+      "type": "notebook_self_eval",
+      "title": "Salto: Logaritmo de una verosimilitud",
+      "statementLatex": "\\text{Convierte la productoria } \\ln\\left(\\prod_{i=1}^{3} e^{x_i}\\right) \\text{ a una suma simple y evalúa en } x=(1, -2, 5).",
+      "aiContext": "Transformar productos de probabilidades en log-verosimilitudes evita underflow numérico en Deep Learning.",
+      "hintsLatex": [
+        "ln de un producto es la suma de los logaritmos, y ln(e^{x_i}) = x_i."
+      ],
+      "solutionStepsLatex": [
+        "\\ln\\left(\\prod_{i=1}^{3} e^{x_i}\\right) = \\sum_{i=1}^{3} \\ln(e^{x_i}) = \\sum_{i=1}^{3} x_i",
+        "1 + (-2) + 5 = 4"
+      ],
+      "estimatedMinutes": 7,
+      "payload": {
+        "kind": "notebook_self_eval",
+        "checkpointPromptLatex": "\\text{Valor final para } x=(1, -2, 5):",
+        "checkpointAnswer": "4",
+        "selfEvalRubric": [
+          "Transformaste el producto en una sumatoria de logaritmos.",
+          "Usaste ln(e^{x_i}) = x_i y obtuviste 4."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+[
+  {
+    "id": "l1_p01_sis_num",
+    "level": 1,
+    "subtopicId": "sistemas_lineales_2x2",
+    "difficulty": "agile",
+    "type": "numeric_expression",
+    "title": "Eliminación rápida 2×2",
+    "statementLatex": "\\text{En el sistema } \\begin{cases} 2x + y = 7 \\\\ x - y = 2 \\end{cases}, \\text{ halla el valor de } x.",
+    "aiContext": "Resolver sistemas lineales pequeños es la antesala directa de ajustar pesos en regresión lineal Ax = b.",
+    "hintsLatex": [
+      "Suma ambas ecuaciones directamente para eliminar y."
+    ],
+    "solutionStepsLatex": [
+      "(2x + y) + (x - y) = 7 + 2",
+      "3x = 9 \\implies x = 3"
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "numeric_expression",
+      "acceptedAnswers": ["3"],
+      "numericValue": 3,
+      "tolerance": 0.001
+    }
+  },
+  {
+    "id": "l1_p02_sis_grid",
+    "level": 1,
+    "subtopicId": "sistemas_lineales_2x2",
+    "difficulty": "notebook",
+    "type": "vector_matrix_fill",
+    "title": "Vector solución del sistema",
+    "statementLatex": "\\text{Resuelve y completa el vector } \\begin{bmatrix} x \\\\ y \\end{bmatrix} \\text{ para } \\begin{cases} 3x + 2y = 13 \\\\ x - y = 1 \\end{cases}",
+    "aiContext": "En álgebra lineal aplicada, las soluciones de sistemas se expresan siempre como vectores columna x ∈ R^n.",
+    "hintsLatex": [
+      "Despeja x = y + 1 en la segunda ecuación y sustituye en la primera."
+    ],
+    "solutionStepsLatex": [
+      "3(y + 1) + 2y = 13 \\implies 5y + 3 = 13 \\implies y = 2",
+      "x = y + 1 = 3",
+      "\\begin{bmatrix} x \\\\ y \\end{bmatrix} = \\begin{bmatrix} 3 \\\\ 2 \\end{bmatrix}"
+    ],
+    "estimatedMinutes": 6,
+    "payload": {
+      "kind": "vector_matrix_fill",
+      "rows": 2,
+      "cols": 1,
+      "mode": "full_grid",
+      "expectedGrid": [["3"], ["2"]]
+    }
+  },
+  {
+    "id": "l1_p03_sum_notebook",
+    "level": 1,
+    "subtopicId": "sumatorias_productorias",
+    "difficulty": "notebook",
+    "type": "notebook_self_eval",
+    "title": "Error cuadrático medio (MSE) a mano",
+    "statementLatex": "\\text{Calcula } \\text{MSE} = \\frac{1}{4}\\sum_{i=1}^{4}(y_i - \\hat{y}_i)^2 \\text{ con } y=(2,4,5,7),\\ \\hat{y}=(1,4,7,6).",
+    "aiContext": "La fórmula MSE es una de las funciones de pérdida más usadas en regresión supervisada y aparece en casi todo paper de ML.",
+    "hintsLatex": [
+      "Calcula cada residuo (y_i - ŷ_i) antes de elevar al cuadrado.",
+      "Suma los cuatro cuadrados y divide al final entre 4."
+    ],
+    "solutionStepsLatex": [
+      "(2-1)^2 = 1,\\quad (4-4)^2 = 0,\\quad (5-7)^2 = 4,\\quad (7-6)^2 = 1",
+      "\\sum_{i=1}^{4}(y_i - \\hat{y}_i)^2 = 1 + 0 + 4 + 1 = 6",
+      "\\text{MSE} = \\frac{6}{4} = \\frac{3}{2} = 1.5"
+    ],
+    "estimatedMinutes": 7,
+    "payload": {
+      "kind": "notebook_self_eval",
+      "checkpointPromptLatex": "\\text{¿Cuánto da la sumatoria } \\sum_{i=1}^{4}(y_i - \\hat{y}_i)^2 \\text{ antes de dividir?}",
+      "checkpointAnswer": "6",
+      "selfEvalRubric": [
+        "Elevaste (-2)^2 = +4 con signo positivo.",
+        "La suma de los cuatro cuadrados te dio exactamente 6.",
+        "Dividiste por n = 4 obteniendo 3/2 = 1.5."
+      ]
+    }
+  },
+  {
+    "id": "l1_p04_func_multi",
+    "level": 1,
+    "subtopicId": "funciones_composicion",
+    "difficulty": "deep",
+    "type": "multi_step",
+    "title": "Composición de dos capas escalares",
+    "statementLatex": "\\text{Sean } f(z) = 2z - 1 \\text{ y } g(x) = x^2 + 3. \\text{ Calcula } f(g(2)).",
+    "aiContext": "Una red neuronal profunda es literalmente una composición anidada f_L(...f_2(f_1(x))...) de transformaciones y activaciones.",
+    "hintsLatex": [
+      "Evalúa siempre de adentro hacia afuera: primero g(2) y luego f del resultado."
+    ],
+    "solutionStepsLatex": [
+      "g(2) = 2^2 + 3 = 7",
+      "f(g(2)) = f(7) = 2(7) - 1 = 13"
+    ],
+    "estimatedMinutes": 15,
+    "payload": {
+      "kind": "multi_step",
+      "steps": [
+        {
+          "promptLatex": "\\text{Paso 1: Calcula la activación intermedia } z = g(2).",
+          "inputKind": "numeric",
+          "expected": "7"
+        },
+        {
+          "promptLatex": "\\text{Paso 2: Evalúa la salida final } f(z).",
+          "inputKind": "numeric",
+          "expected": "13"
+        }
+      ]
+    }
+  },
+  {
+    "id": "l1_p05_log_err",
+    "level": 1,
+    "subtopicId": "logaritmos_exponenciales",
+    "difficulty": "agile",
+    "type": "find_the_error",
+    "title": "Trampa clásica del logaritmo",
+    "statementLatex": "\\text{Encuentra el error al intentar simplificar } L = -\\ln(p + q):",
+    "aiContext": "En cross-entropy y log-verosimilitud, aplicar mal ln(a+b) es un error frecuente cuando aparecen sumas de exponenciales (LogSumExp).",
+    "hintsLatex": [
+      "¿El logaritmo convierte sumas en sumas o productos en sumas?"
+    ],
+    "solutionStepsLatex": [
+      "\\ln(p \\cdot q) = \\ln(p) + \\ln(q), \\text{ pero } \\ln(p + q) \\neq \\ln(p) + \\ln(q)."
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "find_the_error",
+      "linesLatex": [
+        "L = -\\ln(p + q)",
+        "= -(\\ln(p) + \\ln(q))",
+        "= -\\ln(p) - \\ln(q)"
+      ],
+      "errorLineIndex": 1,
+      "reasonOptions": [
+        "El logaritmo solo convierte productos en sumas: ln(p·q) = ln(p) + ln(q), no ln(p+q).",
+        "Faltó dividir p y q por e.",
+        "El signo negativo no se puede distribuir sobre paréntesis."
+      ],
+      "correctReasonIndex": 0
+    }
+  },
+  {
+    "id": "l1_p06_log_order",
+    "level": 1,
+    "subtopicId": "logaritmos_exponenciales",
+    "difficulty": "notebook",
+    "type": "order_steps",
+    "title": "Ordena el despeje exponencial",
+    "statementLatex": "\\text{Ordena los pasos para resolver } e^{2x - 1} = 5:",
+    "aiContext": "Alternar entre e^x y ln(x) permite invertir funciones softmax, sigmoide y modelos log-lineales.",
+    "hintsLatex": [
+      "Aplica ln a ambos lados para bajar el exponente 2x - 1."
+    ],
+    "solutionStepsLatex": [
+      "e^{2x - 1} = 5",
+      "2x - 1 = \\ln(5)",
+      "2x = \\ln(5) + 1",
+      "x = \\frac{\\ln(5) + 1}{2}"
+    ],
+    "estimatedMinutes": 5,
+    "payload": {
+      "kind": "order_steps",
+      "orderedBlocksLatex": [
+        "e^{2x - 1} = 5",
+        "2x - 1 = \\ln(5)",
+        "2x = \\ln(5) + 1",
+        "x = \\frac{\\ln(5) + 1}{2}"
+      ]
+    }
+  },
+  {
+    "id": "l1_p07_sis_visual",
+    "level": 1,
+    "subtopicId": "funciones_composicion",
+    "difficulty": "agile",
+    "type": "visual_conceptual",
+    "title": "Interpretación geométrica de un par (x, y)",
+    "statementLatex": "\\text{El vector } v = (3, 2) \\text{ mostrado en el plano representa la salida } (x, y) \\text{ de un sistema lineal. ¿Qué ocurre si aplicas } T(x, y) = (x, 0)\\text{?}",
+    "aiContext": "Proyectar coordenadas sobre un eje elimina una característica (feature), el caso más simple de reducción de dimensionalidad.",
+    "hintsLatex": [
+      "Sustituye x = 3, y = 2 en T(x, y) = (x, 0)."
+    ],
+    "solutionStepsLatex": [
+      "T(3, 2) = (3, 0)",
+      "\\text{El punto se proyecta perpendicularmente sobre el eje } X."
+    ],
+    "estimatedMinutes": 3,
+    "payload": {
+      "kind": "visual_conceptual",
+      "variant": "svg_transform",
+      "svgConfig": {
+        "gridRange": 4,
+        "vectors": [
+          { "x": 3, "y": 2, "color": "#38BDF8", "label": "v(3,2)" }
+        ],
+        "matrix2x2": [
+          [1, 0],
+          [0, 0]
+        ]
+      },
+      "justificationOptionsLatex": [
+        "\\text{Se proyecta sobre el eje } X \\text{ en } (3, 0).",
+        "\\text{Rota } 90^{\\circ} \\text{ hacia } (-2, 3).",
+        "\\text{Se refleja sobre el origen hacia } (-3, -2)."
+      ],
+      "correctOptionIndex": 0
+    }
+  },
+  {
+    "id": "l1_p08_sum_code",
+    "level": 1,
+    "subtopicId": "sumatorias_productorias",
+    "difficulty": "agile",
+    "type": "code_bridge",
+    "title": "Eje de sumatoria en NumPy",
+    "statementLatex": "\\text{¿Qué tupla imprime } \\texttt{x.sum(axis=1).shape} \\text{ para una matriz de } 2 \\times 3\\text{?}",
+    "aiContext": "Reducir correctamente una sumatoria a lo largo de axis=1 o axis=-1 es esencial al normalizar probabilidades en softmax por lotes.",
+    "hintsLatex": [
+      "axis=1 suma a lo largo de las columnas (colapsa el eje de tamaño 3)."
+    ],
+    "solutionStepsLatex": [
+      "\\text{La forma original es } (2, 3).",
+      "\\text{Sumar sobre axis=1 colapsa las 3 columnas, dejando 1 suma por fila: shape } (2,)."
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "code_bridge",
+      "language": "python_numpy",
+      "codeSnippet": "import numpy as np\nx = np.array([[1, 2, 3], [4, 5, 6]])\nprint(x.sum(axis=1).shape)",
+      "questionMode": "predict_shape",
+      "options": ["(2,)", "(3,)", "(2, 1)", "(1, 3)"],
+      "expectedAnswer": "(2,)"
+    }
+  }
+]

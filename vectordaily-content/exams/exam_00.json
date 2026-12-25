@@ -1,0 +1,204 @@
+{
+  "level": 0,
+  "ascensionPool": [
+    {
+      "id": "l0_ex_asc_01",
+      "level": 0,
+      "subtopicId": "signos_jerarquia",
+      "difficulty": "agile",
+      "type": "find_the_error",
+      "title": "Ascenso: Error en jerarquía de potencias",
+      "statementLatex": "\\text{Identifica la línea con error al evaluar } 10 - 2(3 - 5)^2:",
+      "aiContext": "La precisión en signos y jerarquía evita fallos silenciosos al transcribir ecuaciones a código.",
+      "hintsLatex": [
+        "Verifica el signo de (-2)^2 antes de multiplicar por -2."
+      ],
+      "solutionStepsLatex": [
+        "10 - 2(3 - 5)^2 = 10 - 2(-2)^2 = 10 - 2(4) = 2"
+      ],
+      "estimatedMinutes": 3,
+      "payload": {
+        "kind": "find_the_error",
+        "linesLatex": [
+          "10 - 2(3 - 5)^2",
+          "= 10 - 2(-2)^2",
+          "= 10 - 2(-4) = 18"
+        ],
+        "errorLineIndex": 2,
+        "reasonOptions": [
+          "(-2)^2 es +4, no -4; el resultado correcto es 10 - 8 = 2.",
+          "Primero debió restarse 10 - 2 = 8.",
+          "El paréntesis (3 - 5) es +2."
+        ],
+        "correctReasonIndex": 0
+      }
+    },
+    {
+      "id": "l0_ex_asc_02",
+      "level": 0,
+      "subtopicId": "fracciones_algebraicas",
+      "difficulty": "notebook",
+      "type": "notebook_self_eval",
+      "title": "Ascenso: Razón de fracciones compuestas",
+      "statementLatex": "\\text{Simplifica: } \\frac{\\frac{3}{4} - \\frac{1}{6}}{\\frac{7}{12}}",
+      "aiContext": "Las razones compuestas surgen en métricas como F1-score y probabilidades condicionales de Bayes.",
+      "hintsLatex": [
+        "Convierte el numerador a denominador común 12."
+      ],
+      "solutionStepsLatex": [
+        "\\frac{3}{4} - \\frac{1}{6} = \\frac{9 - 2}{12} = \\frac{7}{12}",
+        "\\frac{7/12}{7/12} = 1"
+      ],
+      "estimatedMinutes": 6,
+      "payload": {
+        "kind": "notebook_self_eval",
+        "checkpointPromptLatex": "\\text{Resultado final simplificado:}",
+        "checkpointAnswer": "1",
+        "selfEvalRubric": [
+          "Encontraste denominador común 12 en el numerador.",
+          "Obtuviste 7/12 dividido entre 7/12 = 1."
+        ]
+      }
+    },
+    {
+      "id": "l0_ex_asc_03",
+      "level": 0,
+      "subtopicId": "factorizacion_despejes",
+      "difficulty": "deep",
+      "type": "multi_step",
+      "title": "Ascenso: Despeje de variable normalizada",
+      "statementLatex": "\\text{Dada } z = \\frac{x - \\mu}{\\sigma} \\text{ con } z = 2,\\ \\mu = 10,\\ \\sigma = 3, \\text{ despeja y calcula } x.",
+      "aiContext": "Esta es la fórmula de estandarización (z-score) usada en preprocesamiento de features y Batch Normalization.",
+      "hintsLatex": [
+        "Multiplica ambos lados por σ y luego suma μ."
+      ],
+      "solutionStepsLatex": [
+        "x = \\mu + z\\sigma",
+        "x = 10 + 2(3) = 16"
+      ],
+      "estimatedMinutes": 10,
+      "payload": {
+        "kind": "multi_step",
+        "steps": [
+          {
+            "promptLatex": "\\text{Selecciona el despeje correcto de } x:",
+            "inputKind": "choice",
+            "expected": "x = \\mu + z\\sigma",
+            "optionsLatex": [
+              "x = \\mu + z\\sigma",
+              "x = \\mu - z\\sigma",
+              "x = \\frac{z}{\\sigma} + \\mu"
+            ]
+          },
+          {
+            "promptLatex": "\\text{Calcula el valor numérico de } x:",
+            "inputKind": "numeric",
+            "expected": "16"
+          }
+        ]
+      }
+    }
+  ],
+  "skipPool": [
+    {
+      "id": "l0_ex_skip_01",
+      "level": 0,
+      "subtopicId": "signos_jerarquia",
+      "difficulty": "notebook",
+      "type": "numeric_expression",
+      "title": "Salto: Jerarquía completa",
+      "statementLatex": "\\text{Evalúa: } (-4)^2 - 3 \\cdot [2 - (-3)^2] + 5",
+      "aiContext": "Evalúa tu fluidez mental y de papel con signos anidados antes de pasar a Nivel 1.",
+      "hintsLatex": [
+        "Evalúa primero (-3)^2 = 9 dentro del corchete."
+      ],
+      "solutionStepsLatex": [
+        "(-4)^2 = 16,\\quad (-3)^2 = 9",
+        "2 - 9 = -7,\\quad -3(-7) = +21",
+        "16 + 21 + 5 = 42"
+      ],
+      "estimatedMinutes": 5,
+      "payload": {
+        "kind": "numeric_expression",
+        "acceptedAnswers": ["42"],
+        "numericValue": 42,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "l0_ex_skip_02",
+      "level": 0,
+      "subtopicId": "fracciones_algebraicas",
+      "difficulty": "notebook",
+      "type": "numeric_expression",
+      "title": "Salto: Simplificación de razón",
+      "statementLatex": "\\text{Calcula como fracción irreducible: } \\frac{\\frac{5}{6} - \\frac{1}{4}}{\\frac{7}{8}}",
+      "aiContext": "Dominar razones exactas evita errores de redondeo al verificar probabilidades a mano.",
+      "hintsLatex": [
+        "Usa mcm(6,4) = 12 en el numerador."
+      ],
+      "solutionStepsLatex": [
+        "\\frac{5}{6} - \\frac{1}{4} = \\frac{10 - 3}{12} = \\frac{7}{12}",
+        "\\frac{7}{12} \\cdot \\frac{8}{7} = \\frac{8}{12} = \\frac{2}{3}"
+      ],
+      "estimatedMinutes": 6,
+      "payload": {
+        "kind": "numeric_expression",
+        "acceptedAnswers": ["2/3"],
+        "numericValue": 0.6666667,
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "l0_ex_skip_03",
+      "level": 0,
+      "subtopicId": "exponentes_raices",
+      "difficulty": "notebook",
+      "type": "numeric_expression",
+      "title": "Salto: Exponentes fraccionarios y negativos",
+      "statementLatex": "\\text{Evalúa: } 16^{-1/2} \\cdot 8^{2/3} \\cdot 9^{1/2}",
+      "aiContext": "Las potencias fraccionarias aparecen en inicialización de pesos (1/√n) y decaimientos de tasa de aprendizaje.",
+      "hintsLatex": [
+        "Convierte cada base en raíz/potencia entera: 16^{-1/2} = 1/4, 8^{2/3} = 4."
+      ],
+      "solutionStepsLatex": [
+        "16^{-1/2} = \\frac{1}{4},\\quad 8^{2/3} = 2^2 = 4,\\quad 9^{1/2} = 3",
+        "\\frac{1}{4} \\cdot 4 \\cdot 3 = 3"
+      ],
+      "estimatedMinutes": 5,
+      "payload": {
+        "kind": "numeric_expression",
+        "acceptedAnswers": ["3"],
+        "numericValue": 3,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "l0_ex_skip_04",
+      "level": 0,
+      "subtopicId": "factorizacion_despejes",
+      "difficulty": "deep",
+      "type": "notebook_self_eval",
+      "title": "Salto: Factorización de diferencia de cuadrados",
+      "statementLatex": "\\text{Simplifica para } x \\neq 3: \\quad \\frac{x^2 - 9}{x^2 - 6x + 9}",
+      "aiContext": "Cancelar factores comunes permite evaluar límites y derivadas simbólicas sin caer en 0/0.",
+      "hintsLatex": [
+        "Factoriza el numerador como (x-3)(x+3) y el denominador como (x-3)^2."
+      ],
+      "solutionStepsLatex": [
+        "\\frac{(x - 3)(x + 3)}{(x - 3)^2} = \\frac{x + 3}{x - 3}"
+      ],
+      "estimatedMinutes": 7,
+      "payload": {
+        "kind": "notebook_self_eval",
+        "checkpointPromptLatex": "\\text{Evalúa la expresión simplificada en } x = 5",
+        "checkpointAnswer": "4",
+        "selfEvalRubric": [
+          "Reconociste la diferencia de cuadrados en el numerador.",
+          "Reconociste el trinomio cuadrado perfecto en el denominador.",
+          "Cancelaste un factor (x - 3) obteniendo (x + 3)/(x - 3)."
+        ]
+      }
+    }
+  ]
+}

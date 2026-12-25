@@ -1,0 +1,253 @@
+[
+  {
+    "id": "l0_p01_signos_num",
+    "level": 0,
+    "subtopicId": "signos_jerarquia",
+    "difficulty": "agile",
+    "type": "numeric_expression",
+    "title": "Potencias y signos en cadena",
+    "statementLatex": "\\text{Evalúa: } -3^2 + \\frac{4(2 - 5)}{-3} + (-2)^3",
+    "aiContext": "En implementaciones manuales de funciones de costo y gradientes, confundir -x^2 con (-x)^2 invierte el signo del gradiente y hace divergir el entrenamiento.",
+    "hintsLatex": [
+      "Recuerda que en -3^2 el exponente aplica solo al 3, no al signo negativo.",
+      "Primero resuelve el paréntesis (2 - 5) = -3 y divide entre -3."
+    ],
+    "solutionStepsLatex": [
+      "-3^2 = -(3^2) = -9",
+      "\\frac{4(2 - 5)}{-3} = \\frac{4(-3)}{-3} = 4",
+      "(-2)^3 = -8",
+      "-9 + 4 + (-8) = -13"
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "numeric_expression",
+      "acceptedAnswers": ["-13"],
+      "numericValue": -13,
+      "tolerance": 0.001
+    }
+  },
+  {
+    "id": "l0_p02_frac_grid",
+    "level": 0,
+    "subtopicId": "fracciones_algebraicas",
+    "difficulty": "agile",
+    "type": "vector_matrix_fill",
+    "title": "Tabla de operaciones con fracciones",
+    "statementLatex": "\\text{Completa la matriz } 2\\times 2 \\text{ con fracciones irreducibles: } \\begin{bmatrix} \\frac{1}{2} + \\frac{1}{3} & \\frac{3}{4} - \\frac{1}{2} \\\\ \\frac{2}{3} \\cdot \\frac{3}{5} & \\frac{3}{4} \\div \\frac{3}{2} \\end{bmatrix}",
+    "aiContext": "Las probabilidades, tasas de aprendizaje fraccionarias y ponderaciones de ensembles se combinan con suma y producto de razones exactas.",
+    "hintsLatex": [
+      "Para sumar 1/2 + 1/3 usa denominador común 6.",
+      "Dividir por 3/2 equivale a multiplicar por 2/3."
+    ],
+    "solutionStepsLatex": [
+      "(1,1): \\frac{1}{2} + \\frac{1}{3} = \\frac{3+2}{6} = \\frac{5}{6}",
+      "(1,2): \\frac{3}{4} - \\frac{1}{2} = \\frac{3-2}{4} = \\frac{1}{4}",
+      "(2,1): \\frac{2}{3} \\cdot \\frac{3}{5} = \\frac{2}{5}",
+      "(2,2): \\frac{3}{4} \\cdot \\frac{2}{3} = \\frac{1}{2}"
+    ],
+    "estimatedMinutes": 3,
+    "payload": {
+      "kind": "vector_matrix_fill",
+      "rows": 2,
+      "cols": 2,
+      "mode": "full_grid",
+      "expectedGrid": [
+        ["5/6", "1/4"],
+        ["2/5", "1/2"]
+      ]
+    }
+  },
+  {
+    "id": "l0_p03_exp_notebook",
+    "level": 0,
+    "subtopicId": "exponentes_raices",
+    "difficulty": "notebook",
+    "type": "notebook_self_eval",
+    "title": "Simplificación de potencias en cuaderno",
+    "statementLatex": "\\text{Simplifica completamente para } x, y > 0: \\quad \\frac{(2x^{-2}y^{3})^{3}}{4x^{-4}y^{5}}",
+    "aiContext": "Las leyes de exponentes aparecen al simplificar decaimiento exponencial en Adam, normalización de pesos y complejidad asintótica de redes.",
+    "hintsLatex": [
+      "Aplica la potencia 3 a cada factor del numerador: 2^3, (x^{-2})^3 y (y^3)^3.",
+      "Al dividir potencias de igual base, resta el exponente del denominador al del numerador."
+    ],
+    "solutionStepsLatex": [
+      "(2x^{-2}y^{3})^{3} = 8x^{-6}y^{9}",
+      "\\frac{8x^{-6}y^{9}}{4x^{-4}y^{5}} = 2 x^{-6-(-4)} y^{9-5} = 2x^{-2}y^{4}",
+      "= \\frac{2y^{4}}{x^{2}}"
+    ],
+    "estimatedMinutes": 6,
+    "payload": {
+      "kind": "notebook_self_eval",
+      "checkpointPromptLatex": "\\text{Evalúa tu expresión simplificada en } x = 2,\\ y = 1",
+      "checkpointAnswer": "1/2",
+      "selfEvalRubric": [
+        "Elevaste 2 al cubo correctamente (8, no 6).",
+        "Aplicaste x^{-6} / x^{-4} = x^{-2} cuidando el doble signo.",
+        "Obtuviste 2y^4 / x^2 en forma simplificada."
+      ]
+    }
+  },
+  {
+    "id": "l0_p04_fact_multi",
+    "level": 0,
+    "subtopicId": "factorizacion_despejes",
+    "difficulty": "deep",
+    "type": "multi_step",
+    "title": "Raíces de una pérdida cuadrática",
+    "statementLatex": "\\text{Dada la función } L(w) = 3w^2 - 12w + 9, \\text{ factorízala y encuentra sus ceros.}",
+    "aiContext": "Factorizar cuadráticas permite hallar puntos críticos, analizar curvatura y entender dónde se anula una función de pérdida.",
+    "hintsLatex": [
+      "Primero extrae el factor común numérico 3.",
+      "Busca dos números que sumen -4 y multipliquen +3."
+    ],
+    "solutionStepsLatex": [
+      "L(w) = 3(w^2 - 4w + 3)",
+      "L(w) = 3(w - 1)(w - 3)",
+      "\\text{Las raíces son } w_1 = 1 \\text{ y } w_2 = 3"
+    ],
+    "estimatedMinutes": 15,
+    "payload": {
+      "kind": "multi_step",
+      "steps": [
+        {
+          "promptLatex": "\\text{¿Cuál es la factorización tras sacar factor común } 3\\text{?}",
+          "inputKind": "choice",
+          "expected": "3(w^2 - 4w + 3)",
+          "optionsLatex": [
+            "3(w^2 - 4w + 3)",
+            "3(w^2 - 9w + 3)",
+            "3(w^2 + 4w - 3)"
+          ],
+          "hintLatex": "Divide cada coeficiente entre 3."
+        },
+        {
+          "promptLatex": "\\text{Escribe la raíz menor } w_1",
+          "inputKind": "numeric",
+          "expected": "1"
+        },
+        {
+          "promptLatex": "\\text{Escribe la raíz mayor } w_2",
+          "inputKind": "numeric",
+          "expected": "3"
+        }
+      ]
+    }
+  },
+  {
+    "id": "l0_p05_signos_err",
+    "level": 0,
+    "subtopicId": "signos_jerarquia",
+    "difficulty": "agile",
+    "type": "find_the_error",
+    "title": "Caza el signo perdido en la actualización",
+    "statementLatex": "\\text{Detecta en qué línea ocurre el error algebraico al desarrollar } w - \\alpha(2w - 4):",
+    "aiContext": "Distribuir mal un signo negativo frente a una tasa de aprendizaje α corrompe por completo el paso de descenso por gradiente.",
+    "hintsLatex": [
+      "Observa qué le ocurre al término -4 cuando se multiplica por -α."
+    ],
+    "solutionStepsLatex": [
+      "w - \\alpha(2w - 4) = w - 2\\alpha w + 4\\alpha",
+      "= (1 - 2\\alpha)w + 4\\alpha"
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "find_the_error",
+      "linesLatex": [
+        "w - \\alpha(2w - 4)",
+        "= w - 2\\alpha w - 4\\alpha",
+        "= (1 - 2\\alpha)w - 4\\alpha"
+      ],
+      "errorLineIndex": 1,
+      "reasonOptions": [
+        "Al distribuir -α sobre -4 debe resultar +4α, no -4α.",
+        "No se puede multiplicar α por 2w.",
+        "El término w inicial debería cambiar de signo."
+      ],
+      "correctReasonIndex": 0
+    }
+  },
+  {
+    "id": "l0_p06_despeje_order",
+    "level": 0,
+    "subtopicId": "factorizacion_despejes",
+    "difficulty": "notebook",
+    "type": "order_steps",
+    "title": "Ordena el despeje del peso w",
+    "statementLatex": "\\text{Ordena los pasos para despejar } w \\text{ de } a = \\frac{y - b}{w} \\text{ (con } a \\neq 0, w \\neq 0\\text{)}:",
+    "aiContext": "Despejar parámetros simbólicamente te permite leer fórmulas de regresión y normalización sin depender de memorizar casos aislados.",
+    "hintsLatex": [
+      "Elimina primero el denominador w multiplicando ambos lados por w."
+    ],
+    "solutionStepsLatex": [
+      "a = \\frac{y - b}{w}",
+      "a w = y - b",
+      "w = \\frac{y - b}{a}"
+    ],
+    "estimatedMinutes": 5,
+    "payload": {
+      "kind": "order_steps",
+      "orderedBlocksLatex": [
+        "a = \\frac{y - b}{w}",
+        "a w = y - b",
+        "w = \\frac{y - b}{a}"
+      ]
+    }
+  },
+  {
+    "id": "l0_p07_exp_visual",
+    "level": 0,
+    "subtopicId": "exponentes_raices",
+    "difficulty": "agile",
+    "type": "visual_conceptual",
+    "title": "¿Se reparte la raíz sobre una suma?",
+    "statementLatex": "\\text{Afirmación: Para todo } a, b > 0, \\quad \\sqrt{a^2 + b^2} = a + b.",
+    "aiContext": "La norma euclidiana L2 de un embedding es √(x₁² + x₂² + ...). Confundirla con la suma lineal L1 arruina cálculos de distancias.",
+    "hintsLatex": [
+      "Prueba con el triángulo rectángulo clásico a = 3, b = 4."
+    ],
+    "solutionStepsLatex": [
+      "\\text{Con } a = 3, b = 4: \\quad \\sqrt{3^2 + 4^2} = \\sqrt{25} = 5",
+      "\\text{Pero } a + b = 3 + 4 = 7 \\neq 5",
+      "\\text{Por lo tanto la afirmación es falsa.}"
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "visual_conceptual",
+      "variant": "true_false_justify",
+      "statementChoice": false,
+      "justificationOptionsLatex": [
+        "\\text{Falso: con } a=3, b=4,\\ \\sqrt{25}=5 \\neq 7.",
+        "\\text{Verdadero: la raíz siempre cancela cada cuadrado por separado.}",
+        "\\text{Falso: solo vale cuando } a = b."
+      ],
+      "correctOptionIndex": 0
+    }
+  },
+  {
+    "id": "l0_p08_frac_code",
+    "level": 0,
+    "subtopicId": "fracciones_algebraicas",
+    "difficulty": "agile",
+    "type": "code_bridge",
+    "title": "Paso de gradiente en NumPy",
+    "statementLatex": "\\text{¿Cuál es el valor final de } w \\text{ tras ejecutar el siguiente fragmento?}",
+    "aiContext": "Cada línea de actualización en un optimizador SGD combina signos negativos, fracciones y tasas de aprendizaje escalares.",
+    "hintsLatex": [
+      "Respeta el orden de operaciones: primero grad / 2, luego multiplica por lr y finalmente resta de 2.0."
+    ],
+    "solutionStepsLatex": [
+      "\\text{grad} / 2 = -4.0 / 2 = -2.0",
+      "\\text{lr} \\cdot (-2.0) = 0.1 \\cdot (-2.0) = -0.2",
+      "w = 2.0 - (-0.2) = 2.2"
+    ],
+    "estimatedMinutes": 2,
+    "payload": {
+      "kind": "code_bridge",
+      "language": "python_numpy",
+      "codeSnippet": "lr = 0.1\ngrad = -4.0\nw = 2.0 - lr * (grad / 2)\nprint(w)",
+      "questionMode": "fill_blank",
+      "options": ["1.8", "2.2", "2.0", "1.6"],
+      "expectedAnswer": "2.2"
+    }
+  }
+]
