@@ -1,71 +1,52 @@
 # VectorDaily
 
-Aplicación nativa de Android (uso personal) construida con **React Native + Expo (TypeScript)**, **Expo Router**, **NativeWind**, **expo-sqlite** y **zod**, diseñada para practicar álgebra aplicada a Inteligencia Artificial desde el **Nivel 0** hasta el **Nivel 7** — **sin necesidad de instalar Android Studio**.
+Aplicación nativa de Android (y compatible con Web) construida con **React Native + Expo SDK 58 (TypeScript)**, **Expo Router**, **NativeWind**, **expo-sqlite**, **react-native-svg**, **expo-notifications** y **zod**, para practicar álgebra aplicada a Inteligencia Artificial desde el **Nivel 0** hasta el **Nivel 7** — **sin necesidad de instalar Android Studio**.
 
-Especificación completa: [blueprint_tecnico_antigravity.md](./blueprint_tecnico_antigravity.md).
+Especificación técnica completa: [blueprint_tecnico_antigravity.md](./blueprint_tecnico_antigravity.md).
 
-## Estructura del Monorepo
+## Estado del Proyecto (Fases 0–4 completadas)
 
-```text
-Vector Daily/
-├── blueprint_tecnico_antigravity.md   # Especificación técnica y plan por fases
-├── vectordaily-content/               # Contenido sincronizable desde GitHub
-│   ├── manifest.json                  # Versionado del contenido
-│   ├── curriculum.json                # Niveles 0..7 y sub-temas (Opción C)
-│   ├── schemas/content.schema.ts      # Esquemas Zod estrictos (8 formatos)
-│   ├── problems/                      # Banco curado por nivel (Nivel 0 y 1 semilla)
-│   ├── exams/                         # Exámenes de Ascenso y de Salto
-│   ├── notes/                         # Apuntes Markdown + LaTeX
-│   ├── scripts/validate_content.ts    # Validador CLI
-│   └── tests/                         # Pruebas unitarias (Vitest)
-└── vectordaily-app/                   # App Android (Expo + TypeScript)
-    ├── app/                           # Expo Router (Hoy, Ruta, Repaso, Perfil, /solve, /notes/[level])
-    ├── src/
-    │   ├── types/content.ts           # Contratos TypeScript + Zod
-    │   ├── db/                        # Esquema SQLite, seed offline y repositorios
-    │   ├── progression/               # Motor puro A + C + B
-    │   ├── sync/                      # Sincronización offline-first desde GitHub
-    │   ├── components/math/           # <MathView /> con KaTeX embebido offline
-    │   └── assets/seed/               # Copia local inicial (Niveles 0 y 1)
-    ├── tests/                         # Pruebas unitarias de progresión y sync (Vitest)
-    ├── app.json
-    └── eas.json                       # Perfil preview para generar APK en la nube
-```
+- **Fase 0 (`vectordaily-content/`):** Currículo Niveles 0..7 (4 sub-temas por nivel), `manifest.json`, esquemas `zod` estrictos para los 8 formatos, banco semilla y exámenes para Nivel 0 y 1, apuntes Markdown + LaTeX y validador CLI.
+- **Fase 1 (`vectordaily-app/`):** Esqueleto Expo Router oscuro (4 pestañas: *Hoy*, *Ruta*, *Repaso*, *Perfil*), SQLite *offline-first* (9 tablas), bundle **KaTeX 100% offline** (JS + CSS + `woff2` en base64) y sincronización desde GitHub (`Limond-20/Vector-Daily`).
+- **Fase 2:** Evaluador matemático seguro (sin `eval`), generador paramétrico Ágil infinito (Niveles 0–3, 16 sub-temas), teclado matemático personalizado, racha diaria con congeladores y formatos 1–4 (`numeric_expression`, `vector_matrix_fill`, `notebook_self_eval`, `multi_step`).
+- **Fase 3:** Formatos avanzados 5–8 (`find_the_error`, `order_steps`, `visual_conceptual` con plano SVG `react-native-svg`, `code_bridge` con bloques resaltados NumPy/PyTorch) y visor **Markdown + KaTeX offline**.
+- **Fase 4:** Flujo completo de **Examen de Ascenso (A+C)** (3 preguntas sin pistas, ≥ 80%, +100 XP, insignia y congelador) y **Examen de Salto (Opción B)** (4 preguntas, ≥ 90%, cooldown 24 h / 2 ejercicios sin penalizar racha), regreso libre en **Ruta**, recordatorio diario local (`expo-notifications`), respaldo/restauración JSON y configuración lista para `.apk` en **EAS Build**.
 
 ## Validación y Pruebas
 
-### Contenido (`vectordaily-content`)
 ```powershell
+# Contenido
 cd vectordaily-content
-npm install
 npm run validate
 npm test
 npm run typecheck
-```
 
-### App (`vectordaily-app`)
-```powershell
-cd vectordaily-app
-npm install
+# App
+cd ..\vectordaily-app
 npm test
 npm run typecheck
 ```
 
-## Probar en Android sin Android Studio
+## Probar en Android o Web sin Android Studio
 
-1. **Desarrollo diario con Expo Go:**
-   ```powershell
-   cd vectordaily-app
-   npx expo start
-   ```
-   Escanea el código QR desde la app **Expo Go** en tu teléfono Android.
+### 1. Desarrollo diario (Expo Go / Web)
+```powershell
+cd vectordaily-app
+npx expo start -c
+```
+- **Android:** escanea el código QR desde la app **Expo Go**.
+- **PC Web:** abre `http://localhost:8081`.
 
-2. **Compilar `.apk` instalable en la nube con EAS Build:**
-   ```powershell
-   cd vectordaily-app
-   npx eas-cli build -p android --profile preview
-   ```
-   Los servidores de Expo compilarán el proyecto y te entregarán un enlace/QR para instalar el `.apk` directamente en tu dispositivo.
+### 2. Compilar el archivo `.apk` instalable en la nube (EAS Build)
+No necesitas Android Studio. Desde `vectordaily-app/`:
 
-3. **Actualizar problemas sin recompilar el APK:**
-   La app sincroniza automáticamente desde `https://raw.githubusercontent.com/Limond-20/Vector-Daily/main/vectordaily-content/manifest.json`, valida con `zod` y actualiza SQLite de forma *offline-first*.
+```powershell
+npx eas-cli login
+npx eas-cli init
+npx eas-cli build -p android --profile preview
+```
+
+Al terminar, Expo te entregará un enlace/QR para descargar e instalar el `.apk` directamente en tu celular Android.
+
+### 3. Actualizar problemas y apuntes sin recompilar el APK
+Sube los cambios validados dentro de `vectordaily-content/` a la rama `main` de GitHub (incrementando `version` en `manifest.json`). La app descargará, validará con `zod` y aplicará la actualización automáticamente en SQLite.

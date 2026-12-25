@@ -11,12 +11,14 @@ import { MathInputField, MathKeyboard } from './MathKeyboard';
 export interface NotebookSelfEvalExerciseProps {
   payload: NotebookSelfEvalPayload;
   solutionStepsLatex: string[];
-  onComplete: (outcome: { selfEvalOutcome: SelfEvalOutcome }) => void;
+  examMode?: boolean;
+  onComplete: (outcome: { selfEvalOutcome?: SelfEvalOutcome; correct?: boolean }) => void;
 }
 
 export function NotebookSelfEvalExercise({
   payload,
   solutionStepsLatex,
+  examMode = false,
   onComplete,
 }: NotebookSelfEvalExerciseProps) {
   const hasCheckpoint = Boolean(payload.checkpointPromptLatex && payload.checkpointAnswer);
@@ -32,6 +34,11 @@ export function NotebookSelfEvalExercise({
     if (!checkpointInput.trim()) return;
     const res = evaluateNotebookCheckpoint(payload, checkpointInput);
     setCheckpointStatus(res.correct ? 'correct' : 'incorrect');
+    if (examMode && selectedOutcome === null) {
+      setRevealed(true);
+      setSelectedOutcome(res.correct ? 'mastered' : 'failed');
+      onComplete({ correct: res.correct });
+    }
   };
 
   const toggleRubric = (idx: number) => {
@@ -41,7 +48,11 @@ export function NotebookSelfEvalExercise({
   const handleChooseOutcome = (outcome: SelfEvalOutcome) => {
     if (selectedOutcome !== null) return;
     setSelectedOutcome(outcome);
-    onComplete({ selfEvalOutcome: outcome });
+    if (examMode) {
+      onComplete({ correct: outcome === 'mastered' });
+    } else {
+      onComplete({ selfEvalOutcome: outcome });
+    }
   };
 
   return (
@@ -94,20 +105,22 @@ export function NotebookSelfEvalExercise({
                   setCheckpointStatus('idle');
                 }}
                 onSubmit={handleCheckCheckpoint}
-                submitLabel="Comprobar checkpoint"
+                submitLabel={examMode ? 'Enviar respuesta de examen' : 'Comprobar checkpoint'}
                 disabled={!checkpointInput.trim()}
               />
             </View>
           ) : null}
 
-          <Pressable
-            onPress={() => setRevealed(true)}
-            className="items-center rounded-xl border border-sky-500/50 bg-sky-500/15 py-3.5"
-          >
-            <Text className="text-sm font-bold text-sky-300">
-              Revelar solución y autoevaluar
-            </Text>
-          </Pressable>
+          {!examMode || !hasCheckpoint ? (
+            <Pressable
+              onPress={() => setRevealed(true)}
+              className="items-center rounded-xl border border-sky-500/50 bg-sky-500/15 py-3.5"
+            >
+              <Text className="text-sm font-bold text-sky-300">
+                Revelar solución y autoevaluar
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         <View className="gap-4">

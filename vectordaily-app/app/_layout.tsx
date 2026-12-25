@@ -45,6 +45,13 @@ function RootNavigator() {
         }}
       />
       <Stack.Screen
+        name="exam"
+        options={{
+          title: 'Examen de Nivel',
+          presentation: 'modal',
+        }}
+      />
+      <Stack.Screen
         name="notes/[level]"
         options={{
           title: 'Apuntes del Nivel',

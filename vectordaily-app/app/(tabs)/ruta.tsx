@@ -7,8 +7,8 @@ import { getTotalSolvedForSubtopic, subtopicKey } from '../../src/progression/pr
 
 const STATUS_BADGE: Record<string, { label: string; className: string; textClass: string }> = {
   in_progress: { label: 'En progreso', className: 'bg-sky-500/20', textClass: 'text-sky-300' },
-  completed: { label: 'Completado', className: 'bg-emerald-500/20', textClass: 'text-emerald-300' },
-  skipped: { label: 'Aprobado por Salto', className: 'bg-amber-500/20', textClass: 'text-amber-300' },
+  completed: { label: '🏅 Completado', className: 'bg-emerald-500/20', textClass: 'text-emerald-300' },
+  skipped: { label: '⚡ Aprobado por Salto', className: 'bg-amber-500/20', textClass: 'text-amber-300' },
   locked: { label: 'Bloqueado', className: 'bg-slate-800', textClass: 'text-slate-400' },
 };
 
@@ -33,8 +33,8 @@ export default function RutaScreen() {
       <View className="rounded-2xl border border-slate-800 bg-surface p-4">
         <Text className="text-base font-bold text-slate-100">Progresión A + C + B</Text>
         <Text className="mt-1 text-xs leading-5 text-slate-400">
-          Acumula 100 PD (A) y cubre todos los sub-temas (C) para el Examen de Ascenso, o usa el
-          Examen de Salto (B) desde 0 PD si ya dominas el nivel.
+          Acumula 100 PD (A) y cubre todos los sub-temas (C) para desbloquear el Examen de Ascenso,
+          o toma el Examen de Salto (B) desde 0 PD. Toca cualquier sub-tema para practicarlo.
         </Text>
       </View>
 
@@ -45,6 +45,8 @@ export default function RutaScreen() {
           Math.round((item.mastery.masteryPoints / item.mastery.targetMasteryPoints) * 100)
         );
         const isCurrent = item.mastery.status === 'in_progress';
+        const isUnlocked = item.mastery.status !== 'locked';
+        const missingPd = Math.max(0, item.ascension.targetMasteryPoints - item.ascension.masteryPoints);
 
         return (
           <View
@@ -89,29 +91,75 @@ export default function RutaScreen() {
                   item.subtopicProgress[subtopicKey(item.curriculum.level, st.id)]
                 );
                 const covered = solved >= 1;
+                const chipClass = covered
+                  ? 'border-emerald-500/50 bg-emerald-500/15'
+                  : 'border-slate-700 bg-slate-900';
+
+                if (!isUnlocked) {
+                  return (
+                    <View key={st.id} className={`rounded-full border px-2.5 py-1 ${chipClass}`}>
+                      <Text
+                        className={`text-[11px] font-semibold ${
+                          covered ? 'text-emerald-300' : 'text-slate-400'
+                        }`}
+                      >
+                        {covered ? '✓ ' : '○ '}
+                        {st.title}
+                      </Text>
+                    </View>
+                  );
+                }
+
                 return (
-                  <View
+                  <Pressable
                     key={st.id}
-                    className={`rounded-full border px-2.5 py-1 ${
-                      covered
-                        ? 'border-emerald-500/50 bg-emerald-500/15'
-                        : 'border-slate-700 bg-slate-900'
-                    }`}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/solve',
+                        params: {
+                          mode: 'practice',
+                          levelId: String(item.curriculum.level),
+                          subtopicId: st.id,
+                          difficulty: 'agile',
+                        },
+                      })
+                    }
+                    className={`rounded-full border px-2.5 py-1 active:opacity-80 ${chipClass}`}
                   >
                     <Text
                       className={`text-[11px] font-semibold ${
-                        covered ? 'text-emerald-300' : 'text-slate-400'
+                        covered ? 'text-emerald-300' : 'text-slate-300'
                       }`}
                     >
                       {covered ? '✓ ' : '○ '}
                       {st.title}
                     </Text>
-                  </View>
+                  </Pressable>
                 );
               })}
             </View>
 
             <View className="mt-4 flex-row flex-wrap gap-2">
+              {isUnlocked ? (
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: '/solve',
+                      params: {
+                        mode: 'practice',
+                        levelId: String(item.curriculum.level),
+                        difficulty: 'agile',
+                      },
+                    })
+                  }
+                  className="rounded-xl bg-accentDeep px-3 py-2"
+                >
+                  <Text className="text-xs font-bold text-white">
+                    {isCurrent ? 'Practicar' : '↺ Repasar nivel'}
+                  </Text>
+                </Pressable>
+              ) : null}
+
               {item.hasNotes ? (
                 <Pressable
                   onPress={() => router.push(`/notes/${item.curriculum.level}`)}
@@ -123,49 +171,73 @@ export default function RutaScreen() {
 
               {isCurrent ? (
                 <>
-                  <View
+                  <Pressable
+                    disabled={!item.ascension.eligible}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/exam',
+                        params: {
+                          levelId: String(item.curriculum.level),
+                          examType: 'ascension',
+                        },
+                      })
+                    }
                     className={`rounded-xl px-3 py-2 ${
-                      item.ascension.eligible ? 'bg-emerald-500/20' : 'bg-slate-800/80'
+                      item.ascension.eligible ? 'bg-emerald-600' : 'bg-slate-800/90'
                     }`}
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        item.ascension.eligible ? 'text-emerald-300' : 'text-slate-400'
+                        item.ascension.eligible ? 'text-white' : 'text-slate-400'
                       }`}
                     >
                       {item.ascension.eligible
-                        ? '✓ Ascenso disponible'
-                        : `Ascenso (${item.ascension.coveredSubtopics.length}/${item.curriculum.subtopics.length} sub-temas)`}
+                        ? '🏆 Examen de Ascenso'
+                        : item.ascension.remediationRequired
+                          ? 'Ascenso (1 refuerzo)'
+                          : missingPd > 0
+                            ? `Ascenso (faltan ${missingPd} PD)`
+                            : `Ascenso (${item.ascension.coveredSubtopics.length}/${item.curriculum.subtopics.length} sub-temas)`}
                     </Text>
-                  </View>
+                  </Pressable>
 
-                  <View
+                  <Pressable
+                    disabled={!item.skip.eligible}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/exam',
+                        params: {
+                          levelId: String(item.curriculum.level),
+                          examType: 'skip',
+                        },
+                      })
+                    }
                     className={`rounded-xl px-3 py-2 ${
-                      item.skip.eligible ? 'bg-amber-500/20' : 'bg-slate-800/80'
+                      item.skip.eligible ? 'bg-amber-600' : 'bg-slate-800/90'
                     }`}
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        item.skip.eligible ? 'text-amber-300' : 'text-slate-400'
+                        item.skip.eligible ? 'text-white' : 'text-slate-400'
                       }`}
                     >
                       {item.skip.eligible
-                        ? '⚡ Salto disponible'
-                        : `Salto en espera (${item.skip.practiceRemaining} ej.)`}
+                        ? '⚡ Examen de Salto'
+                        : `Salto (${item.skip.practiceRemaining} ej.)`}
                     </Text>
-                  </View>
+                  </Pressable>
                 </>
               ) : null}
+            </View>
 
-              {item.exerciseCount > 0 ? (
-                <Text className="self-center text-[11px] text-slate-500">
-                  {item.exerciseCount} ej. offline
-                </Text>
-              ) : (
-                <Text className="self-center text-[11px] text-slate-600">
-                  Próximamente vía GitHub
-                </Text>
-              )}
+            <View className="mt-2.5">
+              <Text className="text-[11px] text-slate-500">
+                {item.exerciseCount > 0
+                  ? `${item.exerciseCount} ejercicios curados offline`
+                  : item.curriculum.level <= 3
+                    ? 'Motor paramétrico Ágil ∞ disponible'
+                    : 'Próximamente vía GitHub'}
+              </Text>
             </View>
           </View>
         );

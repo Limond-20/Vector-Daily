@@ -10,12 +10,14 @@ import { MathInputField, MathKeyboard } from './MathKeyboard';
 export interface MultiStepExerciseProps {
   payload: MultiStepPayload;
   solutionStepsLatex: string[];
+  examMode?: boolean;
   onComplete: (outcome: { correct: boolean }) => void;
 }
 
 export function MultiStepExercise({
   payload,
   solutionStepsLatex,
+  examMode = false,
   onComplete,
 }: MultiStepExerciseProps) {
   const [stepIdx, setStepIdx] = useState(0);
@@ -69,14 +71,14 @@ export function MultiStepExercise({
     const nextAttempts = attemptsOnStep + 1;
     setAttemptsOnStep(nextAttempts);
 
-    if (nextAttempts === 1) {
-      if (currentStep.hintLatex) setShowStepHint(true);
-      setFeedback('Inténtalo una vez más. Revisa el paso y la pista.');
-    } else {
+    if (examMode || nextAttempts >= 2) {
       const expectedStr = Array.isArray(currentStep.expected)
         ? currentStep.expected.join(', ')
         : currentStep.expected;
       advanceStep(false, `Esperado: ${expectedStr}`);
+    } else {
+      if (currentStep.hintLatex) setShowStepHint(true);
+      setFeedback('Inténtalo una vez más. Revisa el paso y la pista.');
     }
   };
 

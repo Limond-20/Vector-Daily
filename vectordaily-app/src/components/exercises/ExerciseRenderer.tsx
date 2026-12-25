@@ -18,6 +18,9 @@ export interface ExerciseRendererProps {
   source: 'github' | 'parametric';
   mode: 'daily' | 'practice';
   attemptResult: RecordAttemptResult | null;
+  examMode?: boolean;
+  examProgress?: { current: number; total: number };
+  examFooter?: React.ReactNode;
   onComplete: (outcome: { correct?: boolean; selfEvalOutcome?: SelfEvalOutcome }) => void;
   onNext: () => void;
   onClose: () => void;
@@ -34,6 +37,9 @@ export function ExerciseRenderer({
   source,
   mode,
   attemptResult,
+  examMode = false,
+  examProgress,
+  examFooter,
   onComplete,
   onNext,
   onClose,
@@ -67,6 +73,7 @@ export function ExerciseRenderer({
             key={exercise.id}
             payload={exercise.payload}
             solutionStepsLatex={exercise.solutionStepsLatex}
+            examMode={examMode}
             onComplete={onComplete}
           />
         );
@@ -76,6 +83,7 @@ export function ExerciseRenderer({
             key={exercise.id}
             payload={exercise.payload}
             solutionStepsLatex={exercise.solutionStepsLatex}
+            examMode={examMode}
             onComplete={onComplete}
           />
         );
@@ -127,11 +135,19 @@ export function ExerciseRenderer({
               Nivel {exercise.level} · {exercise.subtopicId}
             </Text>
           </View>
-          <View className="rounded-full bg-slate-800 px-2.5 py-1">
-            <Text className="text-[11px] font-semibold text-slate-300">
-              {DIFF_LABELS[exercise.difficulty] ?? exercise.difficulty}
-            </Text>
-          </View>
+          {examMode && examProgress ? (
+            <View className="rounded-full bg-amber-500/20 px-2.5 py-1">
+              <Text className="text-[11px] font-bold text-amber-300">
+                Examen {examProgress.current}/{examProgress.total} · Sin pistas
+              </Text>
+            </View>
+          ) : (
+            <View className="rounded-full bg-slate-800 px-2.5 py-1">
+              <Text className="text-[11px] font-semibold text-slate-300">
+                {DIFF_LABELS[exercise.difficulty] ?? exercise.difficulty}
+              </Text>
+            </View>
+          )}
         </View>
         <View className="rounded-full border border-slate-700 px-2.5 py-1">
           <Text className="text-[11px] font-semibold text-slate-400">
@@ -148,7 +164,9 @@ export function ExerciseRenderer({
 
       {renderInteractiveBody()}
 
-      {attemptResult ? (
+      {examMode ? examFooter : null}
+
+      {!examMode && attemptResult ? (
         <View className="gap-3 rounded-2xl border border-sky-500/40 bg-sky-500/10 p-4">
           <View className="flex-row flex-wrap items-center gap-2">
             <View className="rounded-full bg-sky-500/25 px-3 py-1">
@@ -196,7 +214,7 @@ export function ExerciseRenderer({
         </View>
       ) : null}
 
-      {hintsShown > 0 ? (
+      {!examMode && hintsShown > 0 ? (
         <View className="gap-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5">
           <Text className="text-xs font-bold text-amber-300">
             Pistas ({hintsShown}/{totalHints})
@@ -209,7 +227,7 @@ export function ExerciseRenderer({
         </View>
       ) : null}
 
-      {hintsShown < totalHints && !attemptResult ? (
+      {!examMode && hintsShown < totalHints && !attemptResult ? (
         <Pressable
           onPress={() => setHintsShown((h) => Math.min(totalHints, h + 1))}
           className="items-center rounded-xl border border-slate-700 bg-slate-900 py-2.5"

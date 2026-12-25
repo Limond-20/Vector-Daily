@@ -2,19 +2,25 @@ import * as SQLite from 'expo-sqlite';
 import {
   BaseExerciseSchema,
   CurriculumSchema,
+  ExamFileSchema,
   type BaseExercise,
   type Curriculum,
   type CurriculumLevel,
+  type ExamFile,
   type ValidatedContentBundle,
 } from '../types/content';
 import {
   applyDailyActivity,
   applyExerciseAttempt,
   evaluateAscensionEligibility,
+  evaluateAscensionExamResult,
   evaluateSkipEligibility,
+  evaluateSkipExamResult,
+  MAX_LEVEL,
   subtopicKey,
   type AscensionEligibility,
   type ErrorVaultEntry,
+  type ExamAnswerItem,
   type ExerciseSource,
   type LevelMasteryState,
   type LevelStatus,
@@ -24,6 +30,7 @@ import {
   type SkipEligibility,
   type SubtopicProgressState,
 } from '../progression/progressionEngine';
+import { parseBackupJson, serializeBackup } from './backup';
 import { initializeAndSeedDatabase } from './seed';
 
 const DB_NAME = 'vectordaily.db';
@@ -596,5 +603,393 @@ export async function recordCompletedAttempt(
     newXp: nextSnapshot.xp,
     freezeConsumed: dailyResult.freezeUsedOnDate !== null,
   };
+}
+
+export async function getCachedExamForLevel(
+  db: SQLite.SQLiteDatabase,
+  levelId: number
+): Promise<ExamFile | null> {
+  const row = await db.getFirstAsync<{ json_payload: string }>(
+    'SELECT json_payload FROM cached_exams WHERE level_id = ?',
+    levelId
+  );
+  if (!row) return null;
+  return ExamFileSchema.parse(JSON.parse(row.json_payload));
+}
+
+export interface RecordExamParams {
+  levelId: number;
+  examType: 'ascension' | 'skip';
+  answers: ExamAnswerItem[];
+  nowIso?: string;
+}
+
+export interface RecordExamResult {
+  examType: 'ascension' | 'skip';
+  passed: boolean;
+  scoreRatio: number;
+  xpAwarded: number;
+  freezeAwarded: boolean;
+  failedSubtopics: string[];
+  recommendedSubtopics: string[];
+  cooldownUntil: string | null;
+  nextLevelId: number;
+}
+
+export async function recordExamSubmission(
+  db: SQLite.SQLiteDatabase,
+  params: RecordExamParams
+): Promise<RecordExamResult> {
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const [user, curriculum] = await Promise.all([getUserState(db), getCachedCurriculum(db)]);
+
+  const masteryRows = await db.getAllAsync<{
+    level_id: number;
+    mastery_points: number;
+    status: LevelStatus;
+    exam_attempts: number;
+    ascension_remediation_needed: number;
+    skip_cooldown_until: string | null;
+    skip_practice_since_fail: number;
+  }>('SELECT * FROM level_mastery ORDER BY level_id ASC');
+
+  const vaultRows = await db.getAllAsync<{
+    id: string;
+    exercise_id: string;
+    level_id: number;
+    subtopic_id: string;
+    source: ExerciseSource;
+    next_review_at: string;
+    times_failed: number;
+    resolved: number;
+  }>('SELECT * FROM error_vault');
+
+  const targetByLevel = new Map(
+    curriculum.levels.map((l) => [l.level, l.targetMasteryPoints])
+  );
+
+  const levels: ProgressionSnapshot['levels'] = {};
+  for (const m of masteryRows) {
+    levels[m.level_id] = {
+      levelId: m.level_id,
+      masteryPoints: m.mastery_points,
+      targetMasteryPoints: targetByLevel.get(m.level_id) ?? 100,
+      status: m.status,
+      examAttempts: m.exam_attempts,
+      ascensionRemediationNeeded: m.ascension_remediation_needed === 1,
+      skipCooldownUntil: m.skip_cooldown_until,
+      skipPracticeSinceFail: m.skip_practice_since_fail,
+    };
+  }
+
+  const snapshot: ProgressionSnapshot = {
+    currentLevel: user.currentLevel,
+    xp: user.xp,
+    streak: user.streak,
+    levels,
+    subtopics: {},
+    errorVault: vaultRows.map((v) => ({
+      id: v.id,
+      exerciseId: v.exercise_id,
+      levelId: v.level_id,
+      subtopicId: v.subtopic_id,
+      source: v.source,
+      nextReviewAt: v.next_review_at,
+      timesFailed: v.times_failed,
+      resolved: v.resolved === 1,
+    })),
+  };
+
+  let passed = false;
+  let scoreRatio = 0;
+  let xpAwarded = 0;
+  let freezeAwarded = false;
+  let failedSubtopics: string[] = [];
+  let recommendedSubtopics: string[] = [];
+  let cooldownUntil: string | null = null;
+  let nextSnapshot = snapshot;
+
+  if (params.examType === 'ascension') {
+    const out = evaluateAscensionExamResult(snapshot, {
+      levelId: params.levelId,
+      answers: params.answers,
+      nowIso,
+    });
+    passed = out.passed;
+    scoreRatio = out.scoreRatio;
+    xpAwarded = out.xpAwarded;
+    failedSubtopics = out.failedSubtopics;
+    recommendedSubtopics = out.failedSubtopics;
+    nextSnapshot = out.snapshot;
+    if (passed && user.freezes < 3) {
+      freezeAwarded = true;
+    }
+  } else {
+    const out = evaluateSkipExamResult(snapshot, {
+      levelId: params.levelId,
+      answers: params.answers,
+      nowIso,
+    });
+    passed = out.passed;
+    scoreRatio = out.scoreRatio;
+    failedSubtopics = out.recommendedSubtopics;
+    recommendedSubtopics = out.recommendedSubtopics;
+    cooldownUntil = out.cooldownUntil;
+    nextSnapshot = out.snapshot;
+  }
+
+  const nextFreezes = freezeAwarded ? Math.min(3, user.freezes + 1) : user.freezes;
+  const updatedCurrent = nextSnapshot.levels[params.levelId]!;
+  const unlockedId = Math.min(params.levelId + 1, MAX_LEVEL);
+  const updatedNext = nextSnapshot.levels[unlockedId];
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'UPDATE user_state SET current_level = ?, xp = ?, freezes = ? WHERE id = 1',
+      nextSnapshot.currentLevel,
+      nextSnapshot.xp,
+      nextFreezes
+    );
+
+    await db.runAsync(
+      `UPDATE level_mastery
+       SET status = ?, exam_attempts = ?, ascension_remediation_needed = ?, skip_cooldown_until = ?, skip_practice_since_fail = ?
+       WHERE level_id = ?`,
+      updatedCurrent.status,
+      updatedCurrent.examAttempts,
+      updatedCurrent.ascensionRemediationNeeded ? 1 : 0,
+      updatedCurrent.skipCooldownUntil,
+      updatedCurrent.skipPracticeSinceFail,
+      params.levelId
+    );
+
+    if (params.levelId < MAX_LEVEL && updatedNext) {
+      await db.runAsync(
+        'UPDATE level_mastery SET status = ? WHERE level_id = ?',
+        updatedNext.status,
+        unlockedId
+      );
+    }
+
+    if (params.examType === 'ascension' && !passed) {
+      const failedIds = new Set(params.answers.filter((a) => !a.correct).map((a) => a.exerciseId));
+      for (const entry of nextSnapshot.errorVault) {
+        if (entry.levelId === params.levelId && failedIds.has(entry.exerciseId)) {
+          await db.runAsync(
+            `INSERT OR REPLACE INTO error_vault (
+              id, exercise_id, level_id, subtopic_id, source, next_review_at, times_failed, resolved
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+            entry.id,
+            entry.exerciseId,
+            entry.levelId,
+            entry.subtopicId,
+            entry.source,
+            entry.nextReviewAt,
+            entry.timesFailed
+          );
+        }
+      }
+    }
+  });
+
+  return {
+    examType: params.examType,
+    passed,
+    scoreRatio,
+    xpAwarded,
+    freezeAwarded,
+    failedSubtopics,
+    recommendedSubtopics,
+    cooldownUntil,
+    nextLevelId: nextSnapshot.currentLevel,
+  };
+}
+
+export async function updateDailyReminderTime(
+  db: SQLite.SQLiteDatabase,
+  hhmm: string
+): Promise<void> {
+  await db.runAsync('UPDATE user_state SET daily_reminder_time = ? WHERE id = 1', hhmm);
+}
+
+export async function exportProgressBackup(db: SQLite.SQLiteDatabase): Promise<string> {
+  const user = await getUserState(db);
+  const masteryRows = await db.getAllAsync<{
+    level_id: number;
+    mastery_points: number;
+    status: LevelStatus;
+    exam_attempts: number;
+    ascension_remediation_needed: number;
+    skip_cooldown_until: string | null;
+    skip_practice_since_fail: number;
+  }>('SELECT * FROM level_mastery ORDER BY level_id ASC');
+
+  const subRows = await db.getAllAsync<{
+    level_id: number;
+    subtopic_id: string;
+    agile_solved: number;
+    notebook_solved: number;
+    deep_solved: number;
+    last_practiced_at: string | null;
+  }>('SELECT * FROM subtopic_progress ORDER BY level_id ASC, subtopic_id ASC');
+
+  const vaultRows = await db.getAllAsync<{
+    id: string;
+    exercise_id: string;
+    level_id: number;
+    subtopic_id: string;
+    source: ExerciseSource;
+    next_review_at: string;
+    times_failed: number;
+    resolved: number;
+  }>('SELECT * FROM error_vault ORDER BY id ASC');
+
+  const activityRows = await db.getAllAsync<{
+    date_iso: string;
+    daily_completed: number;
+    problems_solved: number;
+    xp_earned: number;
+    freeze_used: number;
+  }>('SELECT * FROM activity_log ORDER BY date_iso ASC');
+
+  return serializeBackup({
+    format: 'vectordaily-backup-v1',
+    exportedAt: new Date().toISOString(),
+    userState: {
+      currentLevel: user.currentLevel,
+      xp: user.xp,
+      streak: user.streak,
+      bestStreak: user.bestStreak,
+      freezes: user.freezes,
+      lastDailyDate: user.lastDailyDate,
+      dailyReminderTime: user.dailyReminderTime,
+      contentVersion: user.contentVersion,
+    },
+    levelMastery: masteryRows.map((m) => ({
+      levelId: m.level_id,
+      masteryPoints: m.mastery_points,
+      status: m.status,
+      examAttempts: m.exam_attempts,
+      ascensionRemediationNeeded: m.ascension_remediation_needed === 1,
+      skipCooldownUntil: m.skip_cooldown_until,
+      skipPracticeSinceFail: m.skip_practice_since_fail,
+    })),
+    subtopicProgress: subRows.map((s) => ({
+      levelId: s.level_id,
+      subtopicId: s.subtopic_id,
+      agileSolved: s.agile_solved,
+      notebookSolved: s.notebook_solved,
+      deepSolved: s.deep_solved,
+      lastPracticedAt: s.last_practiced_at,
+    })),
+    errorVault: vaultRows.map((v) => ({
+      id: v.id,
+      exerciseId: v.exercise_id,
+      levelId: v.level_id,
+      subtopicId: v.subtopic_id,
+      source: v.source,
+      nextReviewAt: v.next_review_at,
+      timesFailed: v.times_failed,
+      resolved: v.resolved === 1,
+    })),
+    activityLog: activityRows.map((a) => ({
+      dateIso: a.date_iso,
+      dailyCompleted: a.daily_completed === 1,
+      problemsSolved: a.problems_solved,
+      xpEarned: a.xp_earned,
+      freezeUsed: a.freeze_used === 1,
+    })),
+  });
+}
+
+export async function importProgressBackup(
+  db: SQLite.SQLiteDatabase,
+  jsonText: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = parseBackupJson(jsonText);
+  if (!parsed.ok) {
+    return parsed;
+  }
+  const b = parsed.data;
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE user_state
+       SET current_level = ?, xp = ?, streak = ?, best_streak = ?, freezes = ?,
+           last_daily_date = ?, daily_reminder_time = ?
+       WHERE id = 1`,
+      b.userState.currentLevel,
+      b.userState.xp,
+      b.userState.streak,
+      b.userState.bestStreak,
+      b.userState.freezes,
+      b.userState.lastDailyDate,
+      b.userState.dailyReminderTime
+    );
+
+    await db.runAsync('DELETE FROM level_mastery');
+    for (const m of b.levelMastery) {
+      await db.runAsync(
+        `INSERT INTO level_mastery (
+          level_id, mastery_points, status, exam_attempts, ascension_remediation_needed, skip_cooldown_until, skip_practice_since_fail
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        m.levelId,
+        m.masteryPoints,
+        m.status,
+        m.examAttempts,
+        m.ascensionRemediationNeeded ? 1 : 0,
+        m.skipCooldownUntil,
+        m.skipPracticeSinceFail
+      );
+    }
+
+    await db.runAsync('DELETE FROM subtopic_progress');
+    for (const s of b.subtopicProgress) {
+      await db.runAsync(
+        `INSERT INTO subtopic_progress (
+          level_id, subtopic_id, agile_solved, notebook_solved, deep_solved, last_practiced_at
+        ) VALUES (?, ?, ?, ?, ?, ?)`,
+        s.levelId,
+        s.subtopicId,
+        s.agileSolved,
+        s.notebookSolved,
+        s.deepSolved,
+        s.lastPracticedAt
+      );
+    }
+
+    await db.runAsync('DELETE FROM error_vault');
+    for (const v of b.errorVault) {
+      await db.runAsync(
+        `INSERT INTO error_vault (
+          id, exercise_id, level_id, subtopic_id, source, next_review_at, times_failed, resolved
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        v.id,
+        v.exerciseId,
+        v.levelId,
+        v.subtopicId,
+        v.source,
+        v.nextReviewAt,
+        v.timesFailed,
+        v.resolved ? 1 : 0
+      );
+    }
+
+    await db.runAsync('DELETE FROM activity_log');
+    for (const a of b.activityLog) {
+      await db.runAsync(
+        `INSERT INTO activity_log (
+          date_iso, daily_completed, problems_solved, xp_earned, freeze_used
+        ) VALUES (?, ?, ?, ?, ?)`,
+        a.dateIso,
+        a.dailyCompleted ? 1 : 0,
+        a.problemsSolved,
+        a.xpEarned,
+        a.freezeUsed ? 1 : 0
+      );
+    }
+  });
+
+  return { ok: true };
 }
 
