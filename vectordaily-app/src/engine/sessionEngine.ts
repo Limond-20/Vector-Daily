@@ -1,12 +1,16 @@
 import type { BaseExercise, CurriculumLevel, Difficulty } from '../types/content';
-import { isPhase2InteractiveExercise } from './answerEvaluator';
+import { isInteractiveExerciseSupported } from './answerEvaluator';
 import { generateParametricExercise, PARAMETRIC_SUBTOPICS_BY_LEVEL } from './parametricGenerator';
 
-export const PHASE2_SUPPORTED_TYPES = [
+export const ALL_EXERCISE_TYPES = [
   'numeric_expression',
   'vector_matrix_fill',
   'notebook_self_eval',
   'multi_step',
+  'find_the_error',
+  'order_steps',
+  'visual_conceptual',
+  'code_bridge',
 ] as const;
 
 export interface SessionExerciseSelection {
@@ -33,16 +37,16 @@ export interface DailyChallengeOptions {
 
 /**
  * Selects today's deterministic Daily Challenge exercise for the given level and intensity.
- * Prioritizes cached Phase-2 interactive exercises; falls back to deterministic parametric
+ * Supports all 8 interactive exercise formats; falls back to deterministic parametric
  * generation for Levels 0..3 when no matching curated exercise exists yet.
  */
 export function buildDailyChallengeExercise(
   options: DailyChallengeOptions
 ): SessionExerciseSelection {
-  const phase2Pool = options.cachedExercises.filter(
-    (ex) => ex.level === options.levelId && isPhase2InteractiveExercise(ex)
+  const supportedPool = options.cachedExercises.filter(
+    (ex) => ex.level === options.levelId && isInteractiveExerciseSupported(ex)
   );
-  const diffPool = phase2Pool.filter((ex) => ex.difficulty === options.difficulty);
+  const diffPool = supportedPool.filter((ex) => ex.difficulty === options.difficulty);
   const seed = hashString(`${options.dateIso}|${options.levelId}|${options.difficulty}`);
 
   if (diffPool.length > 0) {
@@ -64,9 +68,9 @@ export function buildDailyChallengeExercise(
     };
   }
 
-  if (phase2Pool.length > 0) {
+  if (supportedPool.length > 0) {
     return {
-      exercise: phase2Pool[seed % phase2Pool.length]!,
+      exercise: supportedPool[seed % supportedPool.length]!,
       source: 'github',
     };
   }
@@ -87,14 +91,16 @@ export interface PracticeSelectionOptions {
   curriculumLevel?: CurriculumLevel;
   coveredSubtopics?: string[];
   excludeIds?: string[];
+  preferredSubtopicId?: string;
   seed?: number;
 }
 
 /**
- * Picks the next Free Practice exercise:
- * 1. Prioritizes subtopics NOT yet covered (Option C helper).
- * 2. Prefers unseen cached Phase-2 exercises matching `difficulty`.
- * 3. For `agile` on Levels 0..3, seamlessly switches to infinite parametric generation
+ * Picks the next Free Practice exercise across all 8 formats:
+ * 1. If `preferredSubtopicId` is provided (e.g. from Error Vault), targets that subtopic.
+ * 2. Prioritizes subtopics NOT yet covered (Option C helper).
+ * 3. Prefers unseen cached exercises matching `difficulty`.
+ * 4. For `agile` on Levels 0..3, seamlessly switches to infinite parametric generation
  *    once cached items are exhausted (or when none exist yet).
  */
 export function pickNextPracticeExercise(
@@ -104,10 +110,33 @@ export function pickNextPracticeExercise(
   const covered = new Set(options.coveredSubtopics ?? []);
   const seedVal = options.seed ?? Date.now();
 
-  const phase2Pool = options.cachedExercises.filter(
-    (ex) => ex.level === options.levelId && isPhase2InteractiveExercise(ex)
+  const supportedPool = options.cachedExercises.filter(
+    (ex) => ex.level === options.levelId && isInteractiveExerciseSupported(ex)
   );
-  const diffPool = phase2Pool.filter((ex) => ex.difficulty === options.difficulty);
+
+  if (options.preferredSubtopicId) {
+    const targetPool = supportedPool.filter(
+      (ex) => ex.subtopicId === options.preferredSubtopicId && !excluded.has(ex.id)
+    );
+    if (targetPool.length > 0) {
+      return {
+        exercise: targetPool[Math.abs(seedVal) % targetPool.length]!,
+        source: 'github',
+      };
+    }
+    if (options.levelId <= 3) {
+      return {
+        exercise: generateParametricExercise({
+          level: options.levelId,
+          subtopicId: options.preferredSubtopicId,
+          seed: seedVal,
+        }),
+        source: 'parametric',
+      };
+    }
+  }
+
+  const diffPool = supportedPool.filter((ex) => ex.difficulty === options.difficulty);
   const unseenDiffPool = diffPool.filter((ex) => !excluded.has(ex.id));
 
   const uncoveredUnseen = unseenDiffPool.filter((ex) => !covered.has(ex.subtopicId));
@@ -125,7 +154,6 @@ export function pickNextPracticeExercise(
     };
   }
 
-  // Agile on Levels 0..3 supports infinite parametric practice
   if (options.levelId <= 3 && options.difficulty === 'agile') {
     const allSubtopics =
       options.curriculumLevel?.subtopics.map((s) => s.id) ??
@@ -147,17 +175,16 @@ export function pickNextPracticeExercise(
     };
   }
 
-  const unseenAnyPhase2 = phase2Pool.filter((ex) => !excluded.has(ex.id));
-  if (unseenAnyPhase2.length > 0) {
-    const uncoveredAny = unseenAnyPhase2.filter((ex) => !covered.has(ex.subtopicId));
-    const pool = uncoveredAny.length > 0 ? uncoveredAny : unseenAnyPhase2;
+  const unseenAny = supportedPool.filter((ex) => !excluded.has(ex.id));
+  if (unseenAny.length > 0) {
+    const uncoveredAny = unseenAny.filter((ex) => !covered.has(ex.subtopicId));
+    const pool = uncoveredAny.length > 0 ? uncoveredAny : unseenAny;
     return {
       exercise: pool[Math.abs(seedVal) % pool.length]!,
       source: 'github',
     };
   }
 
-  // Final fallback: repeat cached exercise or parametric if level <= 3
   if (options.levelId <= 3) {
     const allSubtopics =
       options.curriculumLevel?.subtopics.map((s) => s.id) ??

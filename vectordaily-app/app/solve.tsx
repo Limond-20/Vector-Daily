@@ -24,6 +24,7 @@ export default function SolveScreen() {
   const params = useLocalSearchParams<{
     exerciseId?: string;
     levelId?: string;
+    subtopicId?: string;
     difficulty?: string;
     mode?: string;
   }>();
@@ -80,6 +81,7 @@ export default function SolveScreen() {
           curriculumLevel: levelEntry?.curriculum,
           coveredSubtopics: levelEntry?.ascension.coveredSubtopics ?? [],
           excludeIds: nextExcluded,
+          preferredSubtopicId: !forceSkipExplicitId ? params.subtopicId : undefined,
           seed: Date.now() + nextExcluded.length * 997,
         });
         setSelection(next);
@@ -87,7 +89,7 @@ export default function SolveScreen() {
         setLoading(false);
       }
     },
-    [db, difficulty, levelId, mode, params.exerciseId]
+    [db, difficulty, levelId, mode, params.exerciseId, params.subtopicId]
   );
 
   useEffect(() => {

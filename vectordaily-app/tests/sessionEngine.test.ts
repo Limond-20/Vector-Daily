@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { getSeedContentBundle } from '../src/assets/seed';
 import { applyDailyActivity } from '../src/progression/progressionEngine';
 import {
+  ALL_EXERCISE_TYPES,
   buildDailyChallengeExercise,
   pickNextPracticeExercise,
 } from '../src/engine/sessionEngine';
-import { isPhase2InteractiveExercise } from '../src/engine/answerEvaluator';
+import { isInteractiveExerciseSupported } from '../src/engine/answerEvaluator';
 
 describe('applyDailyActivity — streaks and freezes', () => {
   it('starts streak at 1 and stays idempotent on the same day', () => {
@@ -60,20 +61,27 @@ describe('applyDailyActivity — streaks and freezes', () => {
 });
 
 describe('sessionEngine — daily & free practice selection', () => {
-  it('filters to Phase 2 interactive exercises for daily challenge', () => {
+  it('supports all 8 exercise types from seed content', () => {
     const seed = getSeedContentBundle();
+    const l0 = seed.problemsByLevel[0];
+    const seenTypes = new Set(l0.map((e) => e.type));
+    for (const t of ALL_EXERCISE_TYPES) {
+      expect(seenTypes.has(t)).toBe(true);
+    }
+    expect(l0.every(isInteractiveExerciseSupported)).toBe(true);
+
     const sel = buildDailyChallengeExercise({
       dateIso: '2026-12-25',
       levelId: 0,
       difficulty: 'agile',
-      cachedExercises: seed.problemsByLevel[0],
+      cachedExercises: l0,
       curriculumLevel: seed.curriculum.levels[0],
     });
-    expect(isPhase2InteractiveExercise(sel.exercise)).toBe(true);
+    expect(isInteractiveExerciseSupported(sel.exercise)).toBe(true);
     expect(sel.exercise.level).toBe(0);
   });
 
-  it('prioritizes uncovered Option C subtopics and falls back to parametric Agile infinitely', () => {
+  it('prioritizes uncovered Option C subtopics, preferredSubtopicId, and parametric Agile', () => {
     const seed = getSeedContentBundle();
     const l0 = seed.problemsByLevel[0];
 
@@ -87,11 +95,22 @@ describe('sessionEngine — daily & free practice selection', () => {
       seed: 11,
     });
     expect(first).not.toBeNull();
-    expect(first!.exercise.subtopicId).toBe('fracciones_algebraicas');
+    expect(first!.exercise.subtopicId).not.toBe('signos_jerarquia');
 
-    // Exclude all cached agile Phase-2 exercises -> seamlessly switches to parametric
+    const targeted = pickNextPracticeExercise({
+      levelId: 0,
+      difficulty: 'agile',
+      cachedExercises: l0,
+      curriculumLevel: seed.curriculum.levels[0],
+      preferredSubtopicId: 'exponentes_raices',
+      seed: 5,
+    });
+    expect(targeted).not.toBeNull();
+    expect(targeted!.exercise.subtopicId).toBe('exponentes_raices');
+
+    // Exclude all cached agile exercises -> seamlessly switches to parametric
     const cachedAgileIds = l0
-      .filter((e) => e.difficulty === 'agile' && isPhase2InteractiveExercise(e))
+      .filter((e) => e.difficulty === 'agile' && isInteractiveExerciseSupported(e))
       .map((e) => e.id);
 
     const infinite = pickNextPracticeExercise({

@@ -125,6 +125,13 @@ export async function getCachedNoteForLevel(
   return { markdown: row.markdown_content, updatedAt: row.updated_at };
 }
 
+export async function getCachedNoteLevels(db: SQLite.SQLiteDatabase): Promise<number[]> {
+  const rows = await db.getAllAsync<{ level_id: number }>(
+    'SELECT level_id FROM cached_notes ORDER BY level_id ASC'
+  );
+  return rows.map((r) => r.level_id);
+}
+
 export async function getUnresolvedErrorVault(
   db: SQLite.SQLiteDatabase
 ): Promise<ErrorVaultEntry[]> {

@@ -55,7 +55,12 @@ export default function RepasoScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/solve',
-                    params: { exerciseId: entry.exerciseId, levelId: String(entry.levelId) },
+                    params: {
+                      exerciseId: entry.exerciseId,
+                      levelId: String(entry.levelId),
+                      subtopicId: entry.subtopicId,
+                      mode: 'practice',
+                    },
                   })
                 }
                 className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3"
@@ -77,22 +82,44 @@ export default function RepasoScreen() {
         {unlockedLevels.map((lvl) => (
           <View
             key={lvl.curriculum.id}
-            className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-surface p-4"
+            className="rounded-2xl border border-slate-800 bg-surface p-4"
           >
-            <View className="flex-1 pr-3">
-              <Text className="text-xs font-semibold text-accent">Nivel {lvl.curriculum.level}</Text>
-              <Text className="mt-0.5 text-base font-bold text-slate-100">
-                {lvl.curriculum.title}
-              </Text>
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1">
+                <Text className="text-xs font-semibold text-accent">
+                  Nivel {lvl.curriculum.level}
+                </Text>
+                <Text className="mt-0.5 text-base font-bold text-slate-100">
+                  {lvl.curriculum.title}
+                </Text>
+              </View>
             </View>
-            {lvl.hasNotes ? (
+
+            <View className="mt-3 flex-row gap-2">
+              {lvl.hasNotes ? (
+                <Pressable
+                  onPress={() => router.push(`/notes/${lvl.curriculum.level}`)}
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2"
+                >
+                  <Text className="text-xs font-semibold text-slate-100">📖 Apuntes</Text>
+                </Pressable>
+              ) : null}
               <Pressable
-                onPress={() => router.push(`/notes/${lvl.curriculum.level}`)}
-                className="rounded-xl bg-slate-800 px-3 py-2"
+                onPress={() =>
+                  router.push({
+                    pathname: '/solve',
+                    params: {
+                      mode: 'practice',
+                      levelId: String(lvl.curriculum.level),
+                      difficulty: 'agile',
+                    },
+                  })
+                }
+                className="rounded-xl bg-accentDeep px-3.5 py-2"
               >
-                <Text className="text-xs font-semibold text-slate-100">Apuntes</Text>
+                <Text className="text-xs font-bold text-white">Practicar</Text>
               </Pressable>
-            ) : null}
+            </View>
           </View>
         ))}
       </View>

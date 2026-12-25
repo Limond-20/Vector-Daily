@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createDerangedOrder,
+  evaluateCodeBridge,
+  evaluateFindTheError,
   evaluateMultiStepItem,
   evaluateNotebookCheckpoint,
   evaluateNumericExpression,
   evaluateNumericString,
+  evaluateOrderSteps,
   evaluateVectorMatrixFill,
+  evaluateVisualConceptual,
+  normalizeCodeAnswer,
 } from '../src/engine/answerEvaluator';
 
 describe('answerEvaluator — safe numeric parser', () => {
@@ -147,5 +153,101 @@ describe('answerEvaluator — format 1..4 evaluators', () => {
         '3, 2'
       )
     ).toBe(false);
+  });
+});
+
+describe('answerEvaluator — format 5..8 evaluators', () => {
+  it('validates find_the_error requiring both line and reason', () => {
+    const payload = {
+      kind: 'find_the_error' as const,
+      linesLatex: ['a', 'b', 'c'],
+      errorLineIndex: 1,
+      reasonOptions: ['razón 0', 'razón 1'],
+      correctReasonIndex: 0,
+    };
+    expect(evaluateFindTheError(payload, 1, 0)).toEqual({
+      correct: true,
+      lineCorrect: true,
+      reasonCorrect: true,
+    });
+    expect(evaluateFindTheError(payload, 2, 0)).toEqual({
+      correct: false,
+      lineCorrect: false,
+      reasonCorrect: true,
+    });
+    expect(evaluateFindTheError(payload, 1, 1)).toEqual({
+      correct: false,
+      lineCorrect: true,
+      reasonCorrect: false,
+    });
+  });
+
+  it('creates deranged permutations and validates order_steps', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const perm = createDerangedOrder(3, seed);
+      expect(perm).not.toEqual([0, 1, 2]);
+      expect([...perm].sort()).toEqual([0, 1, 2]);
+    }
+    const payload = {
+      kind: 'order_steps' as const,
+      orderedBlocksLatex: ['step1', 'step2', 'step3'],
+    };
+    expect(evaluateOrderSteps(payload, ['step1', 'step2', 'step3']).correct).toBe(true);
+    expect(evaluateOrderSteps(payload, ['step2', 'step1', 'step3'])).toEqual({
+      correct: false,
+      stepResults: [false, false, true],
+    });
+  });
+
+  it('validates visual_conceptual for svg_transform and true_false_justify', () => {
+    const svgPayload = {
+      kind: 'visual_conceptual' as const,
+      variant: 'svg_transform' as const,
+      svgConfig: { gridRange: 4 },
+      justificationOptionsLatex: ['opt0', 'opt1'],
+      correctOptionIndex: 1,
+    };
+    expect(evaluateVisualConceptual(svgPayload, { selectedOptionIndex: 1 }).correct).toBe(true);
+    expect(evaluateVisualConceptual(svgPayload, { selectedOptionIndex: 0 }).correct).toBe(false);
+
+    const tfPayload = {
+      kind: 'visual_conceptual' as const,
+      variant: 'true_false_justify' as const,
+      statementChoice: false,
+      justificationOptionsLatex: ['opt0', 'opt1'],
+      correctOptionIndex: 0,
+    };
+    expect(
+      evaluateVisualConceptual(tfPayload, {
+        selectedTruthValue: false,
+        selectedOptionIndex: 0,
+      }).correct
+    ).toBe(true);
+    expect(
+      evaluateVisualConceptual(tfPayload, {
+        selectedTruthValue: true,
+        selectedOptionIndex: 0,
+      })
+    ).toEqual({ correct: false, choiceCorrect: false, optionCorrect: true });
+  });
+
+  it('validates code_bridge with shape whitespace normalization', () => {
+    expect(normalizeCodeAnswer('( 2,  3 )')).toBe('(2,3)');
+    const shapePayload = {
+      kind: 'code_bridge' as const,
+      language: 'python_numpy' as const,
+      questionMode: 'predict_shape' as const,
+      expectedAnswer: '(2, 3)',
+    };
+    expect(evaluateCodeBridge(shapePayload, '(2,3)').correct).toBe(true);
+    expect(evaluateCodeBridge(shapePayload, '(3, 2)').correct).toBe(false);
+
+    const numPayload = {
+      kind: 'code_bridge' as const,
+      language: 'python_numpy' as const,
+      questionMode: 'fill_blank' as const,
+      expectedAnswer: '2.2',
+    };
+    expect(evaluateCodeBridge(numPayload, '2.20').correct).toBe(true);
   });
 });

@@ -5,6 +5,10 @@ export type VectorMatrixFillPayload = Extract<ExercisePayload, { kind: 'vector_m
 export type NotebookSelfEvalPayload = Extract<ExercisePayload, { kind: 'notebook_self_eval' }>;
 export type MultiStepPayload = Extract<ExercisePayload, { kind: 'multi_step' }>;
 export type MultiStepItem = MultiStepPayload['steps'][number];
+export type FindTheErrorPayload = Extract<ExercisePayload, { kind: 'find_the_error' }>;
+export type OrderStepsPayload = Extract<ExercisePayload, { kind: 'order_steps' }>;
+export type VisualConceptualPayload = Extract<ExercisePayload, { kind: 'visual_conceptual' }>;
+export type CodeBridgePayload = Extract<ExercisePayload, { kind: 'code_bridge' }>;
 
 const DEFAULT_EPSILON = 1e-6;
 
@@ -357,4 +361,117 @@ export function isPhase2InteractiveExercise(exercise: BaseExercise): boolean {
     exercise.type === 'notebook_self_eval' ||
     exercise.type === 'multi_step'
   );
+}
+
+export function isInteractiveExerciseSupported(_exercise: BaseExercise): boolean {
+  return true;
+}
+
+// --- Format 5: Find the Error ---
+export function evaluateFindTheError(
+  payload: FindTheErrorPayload,
+  selectedLineIndex: number,
+  selectedReasonIndex: number
+): { correct: boolean; lineCorrect: boolean; reasonCorrect: boolean } {
+  const lineCorrect = selectedLineIndex === payload.errorLineIndex;
+  const reasonCorrect = selectedReasonIndex === payload.correctReasonIndex;
+  return {
+    correct: lineCorrect && reasonCorrect,
+    lineCorrect,
+    reasonCorrect,
+  };
+}
+
+// --- Format 6: Order Steps ---
+function createSimpleRng(seed?: number): () => number {
+  if (seed === undefined) return () => Math.random();
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Generates a shuffled index order of [0..length-1] guaranteed NOT to equal the identity
+ * permutation when length >= 2.
+ */
+export function createDerangedOrder(length: number, seed?: number): number[] {
+  const arr = Array.from({ length }, (_, idx) => idx);
+  if (length < 2) return arr;
+
+  const rng = createSimpleRng(seed);
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i]!;
+    arr[i] = arr[j]!;
+    arr[j] = tmp;
+  }
+
+  const isIdentity = arr.every((val, idx) => val === idx);
+  if (isIdentity) {
+    const tmp = arr[0]!;
+    arr[0] = arr[1]!;
+    arr[1] = tmp;
+  }
+  return arr;
+}
+
+export function evaluateOrderSteps(
+  payload: OrderStepsPayload,
+  candidateBlocksLatex: string[]
+): { correct: boolean; stepResults: boolean[] } {
+  const stepResults = payload.orderedBlocksLatex.map(
+    (expected, idx) => (candidateBlocksLatex[idx] ?? '').trim() === expected.trim()
+  );
+  const correct =
+    candidateBlocksLatex.length === payload.orderedBlocksLatex.length &&
+    stepResults.every(Boolean);
+  return { correct, stepResults };
+}
+
+// --- Format 7: Visual Conceptual ---
+export function evaluateVisualConceptual(
+  payload: VisualConceptualPayload,
+  input: { selectedOptionIndex: number; selectedTruthValue?: boolean }
+): { correct: boolean; choiceCorrect: boolean; optionCorrect: boolean } {
+  const optionCorrect = input.selectedOptionIndex === payload.correctOptionIndex;
+  const choiceCorrect =
+    payload.variant === 'true_false_justify'
+      ? input.selectedTruthValue === payload.statementChoice
+      : true;
+  return {
+    correct: choiceCorrect && optionCorrect,
+    choiceCorrect,
+    optionCorrect,
+  };
+}
+
+// --- Format 8: Code Bridge ---
+export function normalizeCodeAnswer(raw: string): string {
+  return raw
+    .trim()
+    .replace(/"/g, "'")
+    .replace(/\s*([()[\],=:])\s*/g, '$1')
+    .replace(/\s+/g, ' ');
+}
+
+export function evaluateCodeBridge(
+  payload: CodeBridgePayload,
+  userAnswer: string
+): { correct: boolean; normalizedInput: string } {
+  const normalizedInput = normalizeCodeAnswer(userAnswer);
+  if (!normalizedInput) {
+    return { correct: false, normalizedInput };
+  }
+  const expectedNormalized = normalizeCodeAnswer(payload.expectedAnswer);
+  if (normalizedInput === expectedNormalized) {
+    return { correct: true, normalizedInput };
+  }
+  return {
+    correct: matchesExpectedScalar(userAnswer, [payload.expectedAnswer]),
+    normalizedInput,
+  };
 }

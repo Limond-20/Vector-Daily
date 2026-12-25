@@ -8,6 +8,10 @@ import { NumericExpressionExercise } from './NumericExpressionExercise';
 import { VectorMatrixFillExercise } from './VectorMatrixFillExercise';
 import { NotebookSelfEvalExercise } from './NotebookSelfEvalExercise';
 import { MultiStepExercise } from './MultiStepExercise';
+import { FindTheErrorExercise } from './FindTheErrorExercise';
+import { OrderStepsExercise } from './OrderStepsExercise';
+import { VisualConceptualExercise } from './VisualConceptualExercise';
+import { CodeBridgeExercise } from './CodeBridgeExercise';
 
 export interface ExerciseRendererProps {
   exercise: BaseExercise;
@@ -75,17 +79,41 @@ export function ExerciseRenderer({
             onComplete={onComplete}
           />
         );
-      default:
+      case 'find_the_error':
         return (
-          <View className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
-            <Text className="text-sm font-bold text-amber-300">
-              Formato avanzado ({exercise.type}) — Fase 3
-            </Text>
-            <Text className="mt-1 text-xs leading-5 text-slate-300">
-              Los formatos 5 al 8 (Cazador de Errores, Ordenar Pasos, Visual SVG y Puente de Código)
-              se habilitarán en la Fase 3.
-            </Text>
-          </View>
+          <FindTheErrorExercise
+            key={exercise.id}
+            payload={exercise.payload}
+            solutionStepsLatex={exercise.solutionStepsLatex}
+            onComplete={onComplete}
+          />
+        );
+      case 'order_steps':
+        return (
+          <OrderStepsExercise
+            key={exercise.id}
+            payload={exercise.payload}
+            solutionStepsLatex={exercise.solutionStepsLatex}
+            onComplete={onComplete}
+          />
+        );
+      case 'visual_conceptual':
+        return (
+          <VisualConceptualExercise
+            key={exercise.id}
+            payload={exercise.payload}
+            solutionStepsLatex={exercise.solutionStepsLatex}
+            onComplete={onComplete}
+          />
+        );
+      case 'code_bridge':
+        return (
+          <CodeBridgeExercise
+            key={exercise.id}
+            payload={exercise.payload}
+            solutionStepsLatex={exercise.solutionStepsLatex}
+            onComplete={onComplete}
+          />
         );
     }
   };
@@ -146,9 +174,7 @@ export function ExerciseRenderer({
             Progreso del nivel: {attemptResult.newMasteryPoints} /{' '}
             {attemptResult.targetMasteryPoints} PD
             {attemptResult.freezeConsumed ? ' · Se usó 1 congelador de racha.' : ''}
-            {attemptResult.reward.addToErrorVault
-              ? ' · Guardado en Bóveda de Errores.'
-              : ''}
+            {attemptResult.reward.addToErrorVault ? ' · Guardado en Bóveda de Errores.' : ''}
           </Text>
 
           <View className="flex-row gap-2.5">
