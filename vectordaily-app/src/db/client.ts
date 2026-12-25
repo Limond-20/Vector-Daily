@@ -8,13 +8,19 @@ import {
   type ValidatedContentBundle,
 } from '../types/content';
 import {
+  applyDailyActivity,
+  applyExerciseAttempt,
   evaluateAscensionEligibility,
   evaluateSkipEligibility,
   subtopicKey,
   type AscensionEligibility,
   type ErrorVaultEntry,
+  type ExerciseSource,
   type LevelMasteryState,
   type LevelStatus,
+  type ProgressionSnapshot,
+  type RewardResult,
+  type SelfEvalOutcome,
   type SkipEligibility,
   type SubtopicProgressState,
 } from '../progression/progressionEngine';
@@ -304,3 +310,284 @@ export async function applySyncedBundle(
     );
   });
 }
+
+export interface TodayActivityRecord {
+  dateIso: string;
+  dailyCompleted: boolean;
+  problemsSolved: number;
+  xpEarned: number;
+  freezeUsed: boolean;
+}
+
+export async function getTodayActivity(
+  db: SQLite.SQLiteDatabase,
+  dateIso: string
+): Promise<TodayActivityRecord> {
+  const day = dateIso.slice(0, 10);
+  const row = await db.getFirstAsync<{
+    date_iso: string;
+    daily_completed: number;
+    problems_solved: number;
+    xp_earned: number;
+    freeze_used: number;
+  }>('SELECT * FROM activity_log WHERE date_iso = ?', day);
+
+  return {
+    dateIso: day,
+    dailyCompleted: row?.daily_completed === 1,
+    problemsSolved: row?.problems_solved ?? 0,
+    xpEarned: row?.xp_earned ?? 0,
+    freezeUsed: row?.freeze_used === 1,
+  };
+}
+
+export interface RecordAttemptParams {
+  exercise: BaseExercise;
+  source: ExerciseSource;
+  mode: 'daily' | 'practice';
+  correct?: boolean;
+  selfEvalOutcome?: SelfEvalOutcome;
+  nowIso?: string;
+}
+
+export interface RecordAttemptResult {
+  reward: RewardResult;
+  dailyNewlyCompleted: boolean;
+  newStreak: number;
+  newMasteryPoints: number;
+  targetMasteryPoints: number;
+  newXp: number;
+  freezeConsumed: boolean;
+}
+
+export async function recordCompletedAttempt(
+  db: SQLite.SQLiteDatabase,
+  params: RecordAttemptParams
+): Promise<RecordAttemptResult> {
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const todayDateIso = nowIso.slice(0, 10);
+
+  const [user, curriculum] = await Promise.all([getUserState(db), getCachedCurriculum(db)]);
+
+  const masteryRows = await db.getAllAsync<{
+    level_id: number;
+    mastery_points: number;
+    status: LevelStatus;
+    exam_attempts: number;
+    ascension_remediation_needed: number;
+    skip_cooldown_until: string | null;
+    skip_practice_since_fail: number;
+  }>('SELECT * FROM level_mastery ORDER BY level_id ASC');
+
+  const subRows = await db.getAllAsync<{
+    level_id: number;
+    subtopic_id: string;
+    agile_solved: number;
+    notebook_solved: number;
+    deep_solved: number;
+    last_practiced_at: string | null;
+  }>('SELECT * FROM subtopic_progress');
+
+  const vaultRows = await db.getAllAsync<{
+    id: string;
+    exercise_id: string;
+    level_id: number;
+    subtopic_id: string;
+    source: ExerciseSource;
+    next_review_at: string;
+    times_failed: number;
+    resolved: number;
+  }>('SELECT * FROM error_vault');
+
+  const targetByLevel = new Map(
+    curriculum.levels.map((l) => [l.level, l.targetMasteryPoints])
+  );
+
+  const levels: ProgressionSnapshot['levels'] = {};
+  for (const m of masteryRows) {
+    levels[m.level_id] = {
+      levelId: m.level_id,
+      masteryPoints: m.mastery_points,
+      targetMasteryPoints: targetByLevel.get(m.level_id) ?? 100,
+      status: m.status,
+      examAttempts: m.exam_attempts,
+      ascensionRemediationNeeded: m.ascension_remediation_needed === 1,
+      skipCooldownUntil: m.skip_cooldown_until,
+      skipPracticeSinceFail: m.skip_practice_since_fail,
+    };
+  }
+
+  const subtopics: ProgressionSnapshot['subtopics'] = {};
+  for (const s of subRows) {
+    subtopics[subtopicKey(s.level_id, s.subtopic_id)] = {
+      levelId: s.level_id,
+      subtopicId: s.subtopic_id,
+      agileSolved: s.agile_solved,
+      notebookSolved: s.notebook_solved,
+      deepSolved: s.deep_solved,
+      lastPracticedAt: s.last_practiced_at,
+    };
+  }
+
+  const errorVault: ErrorVaultEntry[] = vaultRows.map((v) => ({
+    id: v.id,
+    exerciseId: v.exercise_id,
+    levelId: v.level_id,
+    subtopicId: v.subtopic_id,
+    source: v.source,
+    nextReviewAt: v.next_review_at,
+    timesFailed: v.times_failed,
+    resolved: v.resolved === 1,
+  }));
+
+  const snapshot: ProgressionSnapshot = {
+    currentLevel: user.currentLevel,
+    xp: user.xp,
+    streak: user.streak,
+    levels,
+    subtopics,
+    errorVault,
+  };
+
+  const { snapshot: nextSnapshot, reward } = applyExerciseAttempt(snapshot, {
+    exerciseId: params.exercise.id,
+    levelId: params.exercise.level,
+    subtopicId: params.exercise.subtopicId,
+    difficulty: params.exercise.difficulty,
+    source: params.source,
+    correct: params.correct,
+    selfEvalOutcome: params.selfEvalOutcome,
+    nowIso,
+  });
+
+  const shouldAdvanceDaily = params.mode === 'daily' && reward.countsAsSubtopicSolved;
+  const dailyResult = shouldAdvanceDaily
+    ? applyDailyActivity(
+        {
+          streak: user.streak,
+          bestStreak: user.bestStreak,
+          freezes: user.freezes,
+          lastDailyDate: user.lastDailyDate,
+        },
+        todayDateIso
+      )
+    : {
+        streak: user.streak,
+        bestStreak: user.bestStreak,
+        freezes: user.freezes,
+        lastDailyDate: user.lastDailyDate,
+        freezeUsedOnDate: null,
+        newlyCompleted: false,
+      };
+
+  const updatedLevel = nextSnapshot.levels[params.exercise.level]!;
+  const updatedSub = nextSnapshot.subtopics[subtopicKey(params.exercise.level, params.exercise.subtopicId)]!;
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE user_state
+       SET xp = ?, streak = ?, best_streak = ?, freezes = ?, last_daily_date = ?
+       WHERE id = 1`,
+      nextSnapshot.xp,
+      dailyResult.streak,
+      dailyResult.bestStreak,
+      dailyResult.freezes,
+      dailyResult.lastDailyDate
+    );
+
+    await db.runAsync(
+      `UPDATE level_mastery
+       SET mastery_points = ?, ascension_remediation_needed = ?, skip_practice_since_fail = ?
+       WHERE level_id = ?`,
+      updatedLevel.masteryPoints,
+      updatedLevel.ascensionRemediationNeeded ? 1 : 0,
+      updatedLevel.skipPracticeSinceFail,
+      params.exercise.level
+    );
+
+    await db.runAsync(
+      `INSERT OR REPLACE INTO subtopic_progress (
+        level_id, subtopic_id, agile_solved, notebook_solved, deep_solved, last_practiced_at
+      ) VALUES (?, ?, ?, ?, ?, ?)`,
+      updatedSub.levelId,
+      updatedSub.subtopicId,
+      updatedSub.agileSolved,
+      updatedSub.notebookSolved,
+      updatedSub.deepSolved,
+      updatedSub.lastPracticedAt
+    );
+
+    if (reward.addToErrorVault) {
+      const vaultEntry = nextSnapshot.errorVault.find(
+        (e) => e.exerciseId === params.exercise.id && e.levelId === params.exercise.level
+      );
+      if (vaultEntry) {
+        await db.runAsync(
+          `INSERT OR REPLACE INTO error_vault (
+            id, exercise_id, level_id, subtopic_id, source, next_review_at, times_failed, resolved
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+          vaultEntry.id,
+          vaultEntry.exerciseId,
+          vaultEntry.levelId,
+          vaultEntry.subtopicId,
+          vaultEntry.source,
+          vaultEntry.nextReviewAt,
+          vaultEntry.timesFailed
+        );
+      }
+    } else if (reward.countsAsSubtopicSolved) {
+      await db.runAsync(
+        'UPDATE error_vault SET resolved = 1 WHERE exercise_id = ? AND level_id = ?',
+        params.exercise.id,
+        params.exercise.level
+      );
+    }
+
+    const existingActivity = await db.getFirstAsync<{
+      daily_completed: number;
+      problems_solved: number;
+      xp_earned: number;
+      freeze_used: number;
+    }>('SELECT * FROM activity_log WHERE date_iso = ?', todayDateIso);
+
+    await db.runAsync(
+      `INSERT OR REPLACE INTO activity_log (
+        date_iso, daily_completed, problems_solved, xp_earned, freeze_used
+      ) VALUES (?, ?, ?, ?, ?)`,
+      todayDateIso,
+      existingActivity?.daily_completed === 1 || shouldAdvanceDaily ? 1 : 0,
+      (existingActivity?.problems_solved ?? 0) + 1,
+      (existingActivity?.xp_earned ?? 0) + reward.xp,
+      existingActivity?.freeze_used ?? 0
+    );
+
+    if (dailyResult.freezeUsedOnDate) {
+      const prevRow = await db.getFirstAsync<{
+        daily_completed: number;
+        problems_solved: number;
+        xp_earned: number;
+      }>('SELECT * FROM activity_log WHERE date_iso = ?', dailyResult.freezeUsedOnDate);
+
+      await db.runAsync(
+        `INSERT OR REPLACE INTO activity_log (
+          date_iso, daily_completed, problems_solved, xp_earned, freeze_used
+        ) VALUES (?, ?, ?, ?, 1)`,
+        dailyResult.freezeUsedOnDate,
+        prevRow?.daily_completed ?? 0,
+        prevRow?.problems_solved ?? 0,
+        prevRow?.xp_earned ?? 0
+      );
+    }
+  });
+
+  return {
+    reward,
+    dailyNewlyCompleted: dailyResult.newlyCompleted,
+    newStreak: dailyResult.streak,
+    newMasteryPoints: updatedLevel.masteryPoints,
+    targetMasteryPoints: updatedLevel.targetMasteryPoints,
+    newXp: nextSnapshot.xp,
+    freezeConsumed: dailyResult.freezeUsedOnDate !== null,
+  };
+}
+

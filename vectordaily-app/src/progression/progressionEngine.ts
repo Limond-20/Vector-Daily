@@ -558,3 +558,99 @@ export function evaluateSkipExamResult(
     },
   };
 }
+
+export interface DailyActivityInput {
+  streak: number;
+  bestStreak: number;
+  freezes: number;
+  lastDailyDate: string | null;
+}
+
+export interface DailyActivityResult {
+  streak: number;
+  bestStreak: number;
+  freezes: number;
+  lastDailyDate: string;
+  freezeUsedOnDate: string | null;
+  newlyCompleted: boolean;
+}
+
+function parseIsoDateUtcMs(dateIso: string): number {
+  const [y, m, d] = dateIso.slice(0, 10).split('-').map(Number);
+  return Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+}
+
+function formatUtcDateIso(ms: number): string {
+  const dt = new Date(ms);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Updates daily streak and freeze usage when the user completes the Daily Challenge.
+ * Uses calendar day difference (YYYY-MM-DD in UTC/local date string passed by caller):
+ * - Same day: idempotent (newlyCompleted = false).
+ * - Consecutive day (diff === 1): streak + 1.
+ * - Missed exactly 1 day (diff === 2) with freezes > 0: consumes 1 freeze, preserves & extends streak.
+ * - Otherwise: streak resets to 1.
+ */
+export function applyDailyActivity(
+  user: DailyActivityInput,
+  todayDateIso: string
+): DailyActivityResult {
+  const today = todayDateIso.slice(0, 10);
+  if (user.lastDailyDate === today) {
+    return {
+      streak: user.streak,
+      bestStreak: user.bestStreak,
+      freezes: user.freezes,
+      lastDailyDate: today,
+      freezeUsedOnDate: null,
+      newlyCompleted: false,
+    };
+  }
+
+  const todayMs = parseIsoDateUtcMs(today);
+
+  if (user.lastDailyDate) {
+    const lastMs = parseIsoDateUtcMs(user.lastDailyDate);
+    const dayDiff = Math.round((todayMs - lastMs) / (24 * 3600 * 1000));
+
+    if (dayDiff === 1) {
+      const nextStreak = user.streak + 1;
+      return {
+        streak: nextStreak,
+        bestStreak: Math.max(user.bestStreak, nextStreak),
+        freezes: user.freezes,
+        lastDailyDate: today,
+        freezeUsedOnDate: null,
+        newlyCompleted: true,
+      };
+    }
+
+    if (dayDiff === 2 && user.freezes > 0) {
+      const nextStreak = user.streak + 1;
+      const yesterday = formatUtcDateIso(todayMs - 24 * 3600 * 1000);
+      return {
+        streak: nextStreak,
+        bestStreak: Math.max(user.bestStreak, nextStreak),
+        freezes: user.freezes - 1,
+        lastDailyDate: today,
+        freezeUsedOnDate: yesterday,
+        newlyCompleted: true,
+      };
+    }
+  }
+
+  return {
+    streak: 1,
+    bestStreak: Math.max(user.bestStreak, 1),
+    freezes: user.freezes,
+    lastDailyDate: today,
+    freezeUsedOnDate: null,
+    newlyCompleted: true,
+  };
+}
+
